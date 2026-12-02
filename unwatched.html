@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<script src="shell.js"></script>
+<meta name="theme-color" content="#140f22">
+<title>Unwatched — a picture that changes where you aren't looking</title>
+<style>
+:root{--bg:#140f22;--ink:#f4eee6;--dim:#a49cb5;--line:#2e2645;--acc:#ffb547;--acc2:#ff7a59;--serif:"Iowan Old Style",Palatino,Georgia,serif;--sans:-apple-system,system-ui,Roboto,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--ink);font-family:var(--sans);min-height:100%;overscroll-behavior:none}
+.screen{display:none;max-width:600px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 24px) 22px calc(env(safe-area-inset-bottom) + 30px)}
+.screen.on{display:block}
+h1{font-family:var(--serif);font-weight:400;font-size:50px;line-height:1;letter-spacing:-.02em;margin:10px 0 14px}
+h2{font-family:var(--serif);font-weight:400;font-size:27px;line-height:1.15;margin-bottom:12px}
+p{line-height:1.55;font-size:15.5px;color:#ddd5e8;margin-bottom:12px}
+.small{font-size:13px;color:var(--dim)}b{color:var(--ink)}
+.tag{display:inline-block;font-size:12px;font-weight:650;color:#1a1225;background:var(--acc);border-radius:99px;padding:4px 10px}
+.btn{display:block;width:100%;border:0;border-radius:14px;background:var(--acc);color:#1a1225;font:650 17px var(--sans);padding:16px;margin-top:10px}
+.btn:disabled{opacity:.4}.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.card{border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0;background:rgba(255,255,255,.02)}
+ol{margin:4px 0 2px 20px;line-height:1.55;color:#ddd5e8;font-size:15px}ol li{margin-bottom:7px}
+#heroCv{width:100%;aspect-ratio:3/2;border-radius:16px;display:block;margin:6px 0 14px}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:8px 0}
+.seg button{flex:1;background:none;border:0;color:var(--dim);font:550 15px var(--sans);padding:13px 4px}.seg button.on{background:#2c2142;color:var(--acc)}
+#preview{width:150px;height:200px;object-fit:cover;border-radius:16px;transform:scaleX(-1);display:block;margin:10px auto;background:#000}
+.pill{display:flex;align-items:center;gap:8px;justify-content:center;font-size:13px;color:var(--dim);margin:6px 0}
+.dot{width:9px;height:9px;border-radius:50%;background:#555}.dot.ok{background:#7be0a3}.dot.bad{background:var(--acc2)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.stat{border:1px solid var(--line);border-radius:14px;padding:12px}.stat .k{font-size:12px;color:var(--dim)}.stat .v{font-family:var(--serif);font-size:28px;margin-top:2px}
+#stage{position:fixed;inset:0;display:none;z-index:5;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}
+#stage.on{display:block}#stage canvas{position:absolute;inset:0;width:100%;height:100%}
+#calDot{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 6px rgba(255,181,71,.25);display:none;transition:left .35s,top .35s}
+#calDot::after{content:"";position:absolute;inset:10px;border-radius:50%;background:#1a1225}
+#stMsg{position:absolute;left:24px;right:24px;top:40%;text-align:center;font-family:var(--serif);font-size:22px;line-height:1.35;color:var(--ink);pointer-events:none;text-shadow:0 2px 12px #000}
+#stInfo{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 12px);text-align:center;font-size:12px;color:rgba(255,255,255,.35);pointer-events:none}
+#trk{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:12px;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.15)}
+#gazeDbg{position:absolute;width:60px;height:60px;margin:-30px 0 0 -30px;border:2px solid #7be0a3;border-radius:50%;display:none;pointer-events:none}
+#stBtns{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 14px);display:none;gap:8px;justify-content:center;padding:0 14px;flex-wrap:wrap}
+#stBtns button{background:rgba(20,15,34,.85);color:var(--ink);border:1px solid var(--line);border-radius:12px;font:600 14px var(--sans);padding:12px 14px}
+#stBtns button.pri{background:var(--acc);color:#1a1225;border:0}
+.ripple{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border:2px solid rgba(255,255,255,.6);border-radius:50%;pointer-events:none;animation:rp .6s forwards}
+@keyframes rp{to{transform:scale(2.2);opacity:0}}
+#quit{position:absolute;top:calc(env(safe-area-inset-top) + 6px);left:8px;background:none;border:0;color:rgba(255,255,255,.25);font-size:20px;padding:8px 12px}
+</style>
+</head>
+<body>
+<section class="screen on" id="sIntro">
+  <span class="tag">Perception experiment</span>
+  <h1>Unwatched</h1>
+  <canvas id="heroCv" width="900" height="600"></canvas>
+  <p>Rooftops at dusk, a picture that <b>changes only where you're not looking</b>. The front camera follows your eyes. Each time you blink, or whenever your gaze is far away, something somewhere else in the picture changes: a window lights up, a minaret disappears, the moon moves.</p>
+  <p>You'll be looking straight at it the whole time, and you'll probably notice almost none of it. Psychologists call this <b>change blindness</b>. What you experience as a complete, detailed view of the world is mostly an <i>assumption</i> that unattended things stay the same. When the session ends, you'll see how much changed while you watched.</p>
+  <div class="card"><ol>
+    <li><b>Calibrate:</b> follow a dot with your eyes for about 20 seconds.</li>
+    <li><b>Watch:</b> just look around the picture. Whenever you think something changed, <b>tap where</b>.</li>
+    <li><b>Reveal:</b> the starting picture and the final one alternate, so you can see the difference.</li>
+  </ol></div>
+  <p class="small">Hold the phone steady about 30–40 cm from your face, in good light, with your face fully visible. Phone eye-tracking is rough, so changes are only made well away from wherever you might be looking. The face model runs on your phone. No video is stored or sent anywhere. The first load downloads a ~4 MB face model.</p>
+  <button class="btn" id="bStart">Start camera</button>
+  <p class="small" id="err" style="color:var(--acc2);margin-top:10px"></p>
+</section>
+
+<section class="screen" id="sPos">
+  <h2>Position your face</h2>
+  <video id="preview" playsinline muted autoplay></video>
+  <div class="pill"><span class="dot" id="fDot"></span><span id="fTxt">loading face model…</span></div>
+  <p class="small">Hold the phone upright and centered on your face, like reading. Keep your head still; move only your eyes. Avoid strong light behind you.</p>
+  <p class="small" style="margin-top:14px">Session length</p>
+  <div class="seg" id="durSeg"><button data-d="180">3 min</button><button data-d="300" class="on">5 min</button><button data-d="480">8 min</button></div>
+  <button class="btn" id="bCal" disabled>Calibrate my eyes</button>
+</section>
+
+<section class="screen" id="sRes">
+  <span class="tag">Result</span>
+  <h2 id="rTitle" style="margin-top:12px"></h2>
+  <div class="stats">
+    <div class="stat"><div class="k">Changes made</div><div class="v" id="rN">—</div></div>
+    <div class="stat"><div class="k">You caught</div><div class="v" id="rC">—</div></div>
+    <div class="stat"><div class="k">False alarms</div><div class="v" id="rF">—</div></div>
+    <div class="stat"><div class="k">Eye-tracking accuracy</div><div class="v" id="rA">—</div></div>
+  </div>
+  <p id="rText"></p>
+  <div class="card" id="rList" style="font-size:13.5px;line-height:1.7;color:#ddd5e8"></div>
+  <details class="card"><summary class="small">How it works, and the honest limits</summary>
+    <p class="small" style="margin-top:8px">A face-landmark model finds your irises and eyelids. During calibration it learns how your eye features map to screen positions (a ridge regression on 12 features), then a validation step measures the error. Changes are only allowed farther from your estimated gaze than twice that error, and at least 30% of the screen diagonal.</p>
+    <p class="small"><b>Sudden changes</b> happen only while your eyes are closed in a blink, which hides the flicker of the change. <b>Gradual changes</b> (colours drifting) only advance while your gaze is far away. The sky's colour also drifts slowly the whole time, regardless of gaze, as a control.</p>
+    <p class="small">A tap counts as a <b>catch</b> if it lands near something that changed in the previous 8 seconds. Phone eye-tracking is much rougher than a lab tracker, so sometimes a change may land closer to your gaze than intended. That would make changes easier to spot, not harder.</p>
+  </details>
+  <button class="btn" id="bReveal2">See the reveal again</button>
+  <button class="btn ghost" id="bAgain">New picture, new session</button>
+</section>
+
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="calDot"></div><div id="gazeDbg"></div><div id="trk"></div>
+  <div id="stMsg"></div><div id="stInfo"></div>
+  <div id="stBtns"></div>
+  <button id="quit">✕</button>
+</div>
+<video id="v" playsinline muted autoplay style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:0;top:0"></video>
+
+<script type="module">
+const $=id=>document.getElementById(id);
+const MPV='0.10.14';
+let FL=null, landmarker=null, stream=null, video=$('v');
+let phase='intro', duration=300;
+const cv=$('cv'), ctx=cv.getContext('2d');
+
+/* ================= scene ================= */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let seed=(Math.random()*1e9)|0;
+function makeScene(sd){
+  const R=rng(sd),pick=a=>a[Math.floor(R()*a.length)];
+  const s={skyHue:262,moon:{x:.68+R()*.12,y:.14+R()*.05,r:.05,phase:.25+R()*.3},
+    stars:[0,1,2].map(k=>({pts:Array.from({length:5+Math.floor(R()*4)},()=>[k*.33+R()*.3,.03+R()*.22,0.6+R()*1.2])})),
+    clouds:[{x:.22,y:.25,s:1},{x:.6,y:.33,s:.8}],birds:{x:.3+R()*.15,y:.12,n:3},
+    minarets:[{x:.16+R()*.06,h:.27,on:1},{x:.8+R()*.06,h:.22,on:1}],dome:{x:.46+R()*.1,r:.085,hue:28},
+    buildings:[],palms:[{x:.06,h:.2,lean:1},{x:.95,h:.18,lean:-1}],laundry:null,cat:null};
+  let x=-.02;
+  while(x<1){const w=.12+R()*.1,top=.52+R()*.16,cols=Math.max(2,Math.round(w*22)),rows=Math.max(3,Math.round((1-top)*18));
+    s.buildings.push({x,w,top,hue:pick([22,30,38,14,200,8]),light:28+R()*14,cols,rows,lit:Array.from({length:cols*rows},()=>R()<.35?1:0),tank:R()<.5?1:0,dish:R()<.4?1:0,ant:R()<.4?1:0});
+    x+=w+.005}
+  const lb=1+Math.floor(R()*(s.buildings.length-2));s.laundry={b:lb,cols:Array.from({length:5},()=>pick([0,45,120,200,280,330]))};
+  let cb=1+Math.floor(R()*(s.buildings.length-2));if(cb===lb)cb=(cb+2)%s.buildings.length;s.cat={b:cb,on:1};
+  return s;
+}
+const clone=o=>JSON.parse(JSON.stringify(o));
+let S=makeScene(seed), S0=clone(S);
+
+const moonCv=document.createElement('canvas');
+function drawScene(c,s,W,H){
+  const g=c.createLinearGradient(0,0,0,H*.75);
+  g.addColorStop(0,`hsl(${s.skyHue},45%,10%)`);g.addColorStop(.6,`hsl(${s.skyHue+30},45%,28%)`);g.addColorStop(1,`hsl(${s.skyHue+75},70%,58%)`);
+  c.fillStyle=g;c.fillRect(0,0,W,H);
+  for(const grp of s.stars)for(const p of grp.pts){c.fillStyle='rgba(255,250,235,.85)';c.beginPath();c.arc(p[0]*W,p[1]*H,p[2]*W/400,0,7);c.fill()}
+  // moon
+  const m=s.moon,mr=m.r*W,mc=moonCv,sz=Math.ceil(mr*2+80);if(mc.width!==sz){mc.width=sz;mc.height=sz}
+  const mx=mc.getContext('2d');mx.clearRect(0,0,sz,sz);mx.globalCompositeOperation='source-over';mx.fillStyle='#fff3d6';mx.shadowColor='#ffe9b0';mx.shadowBlur=30;
+  mx.beginPath();mx.arc(sz/2,sz/2,mr,0,7);mx.fill();mx.shadowBlur=0;mx.globalCompositeOperation='destination-out';
+  mx.beginPath();mx.arc(sz/2+mr*(m.phase*2.2),sz/2-mr*.15,mr*.95,0,7);mx.fill();mx.globalCompositeOperation='source-over';
+  c.drawImage(mc,m.x*W-sz/2,m.y*H-sz/2);
+  for(const cl of s.clouds){c.fillStyle=`hsla(${s.skyHue+40},40%,60%,.28)`;for(let k=0;k<4;k++){c.beginPath();c.ellipse((cl.x+(k-1.5)*.045*cl.s)*W,(cl.y+(k%2)*.008)*H,.07*cl.s*W,.022*cl.s*H,0,0,7);c.fill()}}
+  c.strokeStyle='rgba(20,10,25,.8)';c.lineWidth=Math.max(1.5,W/320);
+  for(let k=0;k<s.birds.n;k++){const bx=(s.birds.x+k*.05)*W,by=(s.birds.y+(k%2)*.02)*H,bw=W*.016;c.beginPath();c.moveTo(bx-bw,by-bw*.5);c.quadraticCurveTo(bx-bw*.4,by-bw*.6,bx,by);c.quadraticCurveTo(bx+bw*.4,by-bw*.6,bx+bw,by-bw*.5);c.stroke()}
+  // far silhouette
+  c.fillStyle=`hsl(${s.skyHue+20},35%,20%)`;c.beginPath();c.moveTo(0,H*.62);for(let i=0;i<=20;i++){c.lineTo(i/20*W,H*(.6-((i*37)%7)*.008))}c.lineTo(W,H);c.lineTo(0,H);c.fill();
+  // dome
+  const d=s.dome;c.fillStyle=`hsl(${d.hue},45%,42%)`;c.beginPath();c.arc(d.x*W,H*.58,d.r*W,Math.PI,0);c.fill();c.fillRect((d.x-d.r)*W,H*.58,d.r*2*W,H*.06);
+  c.fillStyle='#ffd27a';c.fillRect(d.x*W-1.5,H*.58-d.r*W-W*.04,3,W*.04);
+  // minarets
+  for(const mi of s.minarets){if(!mi.on)continue;const bx=mi.x*W,top=H*(.62-mi.h),mw=W*.028;
+    c.fillStyle='hsl(30,25%,30%)';c.fillRect(bx-mw/2,top,mw,H*.62-top+H*.05);c.fillRect(bx-mw*.85,top+H*mi.h*.3,mw*1.7,H*.012);c.fillRect(bx-mw*.75,top+H*mi.h*.6,mw*1.5,H*.01);
+    c.beginPath();c.moveTo(bx-mw/2,top);c.lineTo(bx,top-mw*1.6);c.lineTo(bx+mw/2,top);c.fill();
+    c.fillStyle='#ffd27a';c.beginPath();c.arc(bx,top-mw*2.1,mw*.32,0,7);c.fill()}
+  // palms
+  for(const p of s.palms){const bx=p.x*W,by=H*.72,tx=bx+p.lean*W*.05,ty=by-p.h*H;c.strokeStyle='hsl(30,30%,18%)';c.lineWidth=W*.012;c.beginPath();c.moveTo(bx,by);c.quadraticCurveTo(bx+p.lean*W*.01,(by+ty)/2,tx,ty);c.stroke();
+    c.strokeStyle='hsl(140,30%,16%)';c.lineWidth=W*.008;for(let k=0;k<7;k++){const a=-Math.PI/2+(k-3)*.45;c.beginPath();c.moveTo(tx,ty);c.quadraticCurveTo(tx+Math.cos(a)*W*.06,ty+Math.sin(a)*W*.03-W*.02,tx+Math.cos(a)*W*.09,ty+Math.sin(a)*W*.05+W*.03);c.stroke()}}
+  // buildings
+  s.buildings.forEach((b,i)=>{const x0=b.x*W,y0=b.top*H,w=b.w*W,h=H-y0;
+    c.fillStyle=`hsl(${b.hue},28%,${b.light}%)`;c.fillRect(x0,y0,w,h);c.fillStyle='rgba(0,0,0,.18)';c.fillRect(x0+w*.82,y0,w*.18,h);
+    const pw=w/(b.cols+1),ph=Math.min(h/(b.rows+1),pw*1.5);
+    for(let r=0;r<b.rows;r++)for(let k=0;k<b.cols;k++){const yy=y0+ph*.6+r*ph*1.05;if(yy>H)continue;
+      c.fillStyle=b.lit[r*b.cols+k]?'#ffcf6e':'rgba(10,8,20,.55)';c.fillRect(x0+pw*.55+k*pw,yy,pw*.55,ph*.6)}
+    if(b.tank){c.fillStyle='hsl(0,0%,26%)';c.fillRect(x0+w*.15,y0-W*.035,W*.035,W*.035);c.fillRect(x0+w*.15+W*.004,y0-W*.04,W*.027,W*.006)}
+    if(b.dish){c.strokeStyle='#cfc8c0';c.lineWidth=W*.005;c.beginPath();c.ellipse(x0+w*.62,y0-W*.022,W*.018,W*.01,-.5,0,Math.PI);c.stroke();c.beginPath();c.moveTo(x0+w*.62,y0);c.lineTo(x0+w*.62,y0-W*.015);c.stroke()}
+    if(b.ant){c.strokeStyle='#888';c.lineWidth=W*.003;c.beginPath();c.moveTo(x0+w*.45,y0);c.lineTo(x0+w*.45,y0-W*.07);c.moveTo(x0+w*.45-W*.02,y0-W*.055);c.lineTo(x0+w*.45+W*.02,y0-W*.055);c.stroke()}
+    if(s.laundry.b===i){const lx=x0+w*.1,rx=x0+w*.9,ly=y0-W*.045;c.strokeStyle='#bbb';c.lineWidth=1;c.beginPath();c.moveTo(lx,y0);c.lineTo(lx,ly);c.lineTo(rx,ly);c.lineTo(rx,y0);c.stroke();
+      s.laundry.cols.forEach((hu,k)=>{c.fillStyle=`hsl(${hu},55%,55%)`;c.fillRect(lx+(k+.3)*(rx-lx)/5.2,ly,(rx-lx)/7,W*.028)})}
+    if(s.cat.on&&s.cat.b===i){const cx=x0+w*.75,cy=y0;c.fillStyle='#120c12';c.beginPath();c.ellipse(cx,cy-W*.012,W*.016,W*.012,0,0,7);c.fill();c.beginPath();c.arc(cx+W*.014,cy-W*.026,W*.008,0,7);c.fill();
+      c.beginPath();c.moveTo(cx+W*.008,cy-W*.03);c.lineTo(cx+W*.011,cy-W*.042);c.lineTo(cx+W*.015,cy-W*.032);c.moveTo(cx+W*.015,cy-W*.032);c.lineTo(cx+W*.02,cy-W*.042);c.lineTo(cx+W*.022,cy-W*.028);c.fill();
+      c.lineWidth=W*.004;c.strokeStyle='#120c12';c.beginPath();c.moveTo(cx-W*.015,cy-W*.01);c.quadraticCurveTo(cx-W*.03,cy+W*.01,cx-W*.025,cy+W*.03);c.stroke()}
+  });
+}
+/* targets: center (normalized) + possible changes */
+function targets(s){
+  const T=[];const bc=b=>[b.x+b.w/2,(b.top+1)/2*.6+b.top*.4];
+  T.push({id:'moon',c:()=>[s.moon.x,s.moon.y],ab:[()=>{s.moon.x=Math.min(.9,Math.max(.1,s.moon.x+(Math.random()<.5?-1:1)*.1));return'the moon moved'},()=>{s.moon.phase=s.moon.phase>.4?.15:.6;return'the moon changed phase'}]});
+  s.stars.forEach((g,k)=>T.push({id:'stars'+k,c:()=>[k*.33+.15,.14],ab:[()=>{if(g.pts.length>3&&Math.random()<.5){g.pts.pop();return'a star vanished'}g.pts.push([k*.33+Math.random()*.3,.03+Math.random()*.2,1.4]);return'a new star appeared'}]}));
+  s.clouds.forEach((cl,k)=>T.push({id:'cloud'+k,c:()=>[cl.x,cl.y],ab:[()=>{cl.x=Math.min(.85,Math.max(.15,cl.x+(Math.random()<.5?-1:1)*.12));return'a cloud jumped sideways'}]}));
+  T.push({id:'birds',c:()=>[s.birds.x+.05,s.birds.y],ab:[()=>{if(s.birds.n>1&&Math.random()<.5){s.birds.n--;return'a bird disappeared'}s.birds.n=Math.min(5,s.birds.n+1);return'a bird appeared'}]});
+  s.minarets.forEach((m,k)=>T.push({id:'min'+k,c:()=>[m.x,.62-m.h/2],ab:[()=>{m.on=m.on?0:1;return m.on?'a minaret appeared':'a minaret vanished'},()=>{m.h=m.h>.24?m.h-.06:m.h+.06;return'a minaret changed height'}]}));
+  T.push({id:'dome',c:()=>[s.dome.x,.55],gr:{get:()=>s.dome.hue,set:v=>s.dome.hue=v,delta:[-38,38],label:'the dome changed colour'}});
+  s.buildings.forEach((b,i)=>T.push({id:'b'+i,c:()=>bc(b),
+    ab:[()=>{const k=Math.floor(Math.random()*b.lit.length);b.lit[k]=b.lit[k]?0:1;return b.lit[k]?'a window lit up':'a window went dark'},
+        ()=>{const k=Math.floor(Math.random()*b.lit.length);b.lit[k]=b.lit[k]?0:1;const k2=Math.floor(Math.random()*b.lit.length);b.lit[k2]=b.lit[k2]?0:1;return'two windows switched'},
+        ()=>{b.top=Math.min(.7,Math.max(.48,b.top+(Math.random()<.5?-1:1)*.04));return'a building changed height'},
+        ()=>{b.tank^=1;return b.tank?'a water tank appeared':'a water tank vanished'},
+        ()=>{b.dish^=1;return b.dish?'a satellite dish appeared':'a satellite dish vanished'},
+        ()=>{b.ant^=1;return b.ant?'an antenna appeared':'an antenna vanished'}],
+    gr:{get:()=>b.hue,set:v=>b.hue=v,delta:[-45,45],label:'a building changed colour'}}));
+  s.palms.forEach((p,k)=>T.push({id:'palm'+k,c:()=>[p.x+p.lean*.04,.6],ab:[()=>{p.h=p.h>.18?p.h-.06:p.h+.06;return'a palm tree changed height'}]}));
+  { const b=s.buildings[s.laundry.b];T.push({id:'laundry',c:()=>[b.x+b.w/2,b.top-.03],ab:[()=>{const k=Math.floor(Math.random()*5);s.laundry.cols[k]=(s.laundry.cols[k]+150)%360;return'a piece of laundry changed colour'}]})}
+  { const b=s.buildings[s.cat.b];T.push({id:'cat',c:()=>[b.x+b.w*.75,b.top-.02],ab:[()=>{s.cat.on^=1;return s.cat.on?'a cat appeared':'the cat vanished'}]})}
+  return T;
+}
+
+/* hero */
+{const h=$('heroCv'),c=h.getContext('2d');drawScene(c,makeScene(7),h.width,h.height)}
+
+/* ================= camera + model ================= */
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0)}
+$('bStart').onclick=async()=>{
+  $('err').textContent='';
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480}}})}
+  catch(e){$('err').textContent='Camera access failed ('+(e.name||e)+'). Allow camera access and open this page over https.';return}
+  video.srcObject=stream;$('preview').srcObject=stream;try{await video.play();await $('preview').play()}catch(e){}
+  try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
+  show('sPos');loadModel();
+};
+async function loadModel(){
+  try{
+    $('fTxt').textContent='downloading face model…';
+    FL=await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MPV}/vision_bundle.mjs`);
+    const fs=await FL.FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MPV}/wasm`);
+    const opts=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:d},runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true});
+    try{landmarker=await FL.FaceLandmarker.createFromOptions(fs,opts('GPU'))}catch(e){landmarker=await FL.FaceLandmarker.createFromOptions(fs,opts('CPU'))}
+    $('fTxt').textContent='looking for your face…';trackLoop();
+  }catch(e){$('fTxt').textContent='Could not load the face model: '+(e.message||e);}
+}
+
+/* ================= tracking ================= */
+let lastVT=-1, F=null, faceOK=false, eyesClosed=false, lastFaceT=0, blinkCb=null, frameCb=null, blinks=0;
+let trackedFrames=0,totalFrames=0;
+const L=(lm,i)=>lm[i];
+function feats(lm,bs){
+  const m={};for(const c of bs)m[c.categoryName]=c.score;
+  const eye=(ir,c1,c2,t,b)=>{const I=L(lm,ir),A=L(lm,c1),B=L(lm,c2),T=L(lm,t),Bo=L(lm,b);
+    const ex=B.x-A.x,ey=B.y-A.y,len=Math.hypot(ex,ey)||1e-6;const ux=ex/len,uy=ey/len;
+    const px=((I.x-A.x)*ux+(I.y-A.y)*uy)/len;const vy=(I.y-(T.y+Bo.y)/2)/len;return[px,vy]};
+  const e1=eye(468,33,133,159,145),e2=eye(473,362,263,386,374);
+  const fw=Math.hypot(L(lm,454).x-L(lm,234).x,L(lm,454).y-L(lm,234).y)||1e-6;
+  const nose=L(lm,1),mx=(L(lm,454).x+L(lm,234).x)/2,my=(L(lm,159).y+L(lm,386).y)/2;
+  return{f:[e1[0],e1[1],e2[0],e2[1],
+    (m.eyeLookInLeft||0)-(m.eyeLookOutLeft||0),(m.eyeLookInRight||0)-(m.eyeLookOutRight||0),
+    (m.eyeLookUpLeft||0)-(m.eyeLookDownLeft||0),(m.eyeLookUpRight||0)-(m.eyeLookDownRight||0),
+    (nose.x-mx)/fw,(nose.y-my)/fw,nose.x,nose.y],
+    blink:Math.min(m.eyeBlinkLeft||0,m.eyeBlinkRight||0)};
+}
+function trackLoop(){
+  if(!landmarker)return;
+  if(video.readyState>=2&&video.currentTime!==lastVT){
+    lastVT=video.currentTime;totalFrames++;
+    let r=null;try{r=landmarker.detectForVideo(video,performance.now())}catch(e){}
+    if(r&&r.faceLandmarks&&r.faceLandmarks.length&&r.faceBlendshapes&&r.faceBlendshapes.length){
+      F=feats(r.faceLandmarks[0],r.faceBlendshapes[0].categories);faceOK=true;lastFaceT=performance.now();trackedFrames++;
+      const closed=F.blink>0.45;
+      if(closed&&!eyesClosed){blinks++;blinkCb&&blinkCb()}
+      eyesClosed=closed;frameCb&&frameCb(F);
+    }else{if(performance.now()-lastFaceT>300){faceOK=false;F=null}}
+  }
+  if(phase==='intro'||phase==='pos'){const ok=faceOK;$('fDot').className='dot '+(ok?'ok':'bad');if(landmarker)$('fTxt').textContent=ok?'face found ✓':'no face: center your face in the frame';$('bCal').disabled=!ok}
+  requestAnimationFrame(trackLoop);
+}
+
+/* ================= regression ================= */
+let model=null;
+function fit(X,Y,lam){
+  const n=X.length,k=X[0].length,mu=Array(k).fill(0),sd=Array(k).fill(0);
+  for(const x of X)x.forEach((v,j)=>mu[j]+=v/n);for(const x of X)x.forEach((v,j)=>sd[j]+=(v-mu[j])**2/n);
+  for(let j=0;j<k;j++)sd[j]=Math.sqrt(sd[j])||1;
+  const Z=X.map(x=>[1,...x.map((v,j)=>(v-mu[j])/sd[j])]),K=k+1;
+  const solve=y=>{const A=Array.from({length:K},()=>Array(K+1).fill(0));
+    for(let i=0;i<n;i++)for(let a=0;a<K;a++){for(let b=0;b<K;b++)A[a][b]+=Z[i][a]*Z[i][b];A[a][K]+=Z[i][a]*y[i]}
+    for(let a=1;a<K;a++)A[a][a]+=lam;
+    for(let c=0;c<K;c++){let p=c;for(let r=c+1;r<K;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];
+      for(let r=0;r<K;r++){if(r===c)continue;const f=A[r][c]/A[c][c];for(let q=c;q<=K;q++)A[r][q]-=f*A[c][q]}}
+    return A.map((row,i)=>row[K]/row[i])};
+  const wx=solve(Y.map(y=>y[0])),wy=solve(Y.map(y=>y[1]));
+  return{predict:f=>{const z=[1,...f.map((v,j)=>(v-mu[j])/sd[j])];let x=0,y=0;for(let j=0;j<K;j++){x+=wx[j]*z[j];y+=wy[j]*z[j]}return[x,y]}};
+}
+
+/* ================= stage helpers ================= */
+const stage=$('stage');
+let SW=0,SH=0;
+function stageOn(){stage.classList.add('on');resize()}
+function resize(){const d=devicePixelRatio||1;SW=innerWidth;SH=innerHeight;cv.width=SW*d;cv.height=SH*d;ctx.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',()=>{if(stage.classList.contains('on'))resize()});
+const msg=t=>$('stMsg').innerHTML=t||'';
+function buttons(list){const b=$('stBtns');b.innerHTML='';b.style.display=list.length?'flex':'none';
+  for(const [label,fn,pri] of list){const e=document.createElement('button');e.textContent=label;if(pri)e.className='pri';e.onclick=ev=>{ev.stopPropagation();fn()};b.appendChild(e)}}
+$('quit').onclick=()=>{endAll();show('sPos');phase='pos'};
+function endAll(){stage.classList.remove('on');phase='pos';frameCb=null;blinkCb=null;cancelAnimationFrame(drawRaf);clearInterval(flickIv);buttons([]);msg('');$('calDot').style.display='none'}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ================= calibration ================= */
+let valErr=null;
+$('durSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('durSeg').querySelectorAll('button').forEach(z=>z.classList.remove('on'));b.classList.add('on');duration=+b.dataset.d});
+$('bCal').onclick=calibrate;
+async function collectAt(nx,ny,ms){
+  const d=$('calDot');d.style.display='block';d.style.left=nx*SW+'px';d.style.top=ny*SH+'px';
+  await sleep(850);const got=[];frameCb=f=>{if(f.blink<0.35)got.push(f.f.slice())};await sleep(ms);frameCb=null;return got;
+}
+async function calibrate(){
+  phase='cal';stageOn();ctx.fillStyle='#140f22';ctx.fillRect(0,0,SW,SH);buttons([]);
+  msg('Keep your head still.<br>Follow the dot with your <b>eyes</b>.');await sleep(2200);msg('');
+  const pts=[[.12,.1],[.5,.1],[.88,.1],[.88,.5],[.5,.5],[.12,.5],[.12,.9],[.5,.9],[.88,.9]];
+  const X=[],Y=[];
+  for(const p of pts){const g=await collectAt(p[0],p[1],1100);for(const f of g){X.push(f);Y.push([p[0]*SW,p[1]*SH])}}
+  if(X.length<60){$('calDot').style.display='none';msg('Lost your face too often. Hold the phone steady, in good light, and try again.');buttons([['Retry',calibrate,1],['Back',()=>{endAll();show('sPos')}]]);return}
+  model=fit(X,Y,2.0);
+  // validation
+  const vp=[[.3,.28],[.7,.28],[.7,.72],[.3,.72]];let errs=[];
+  for(const p of vp){const g=await collectAt(p[0],p[1],900);if(g.length<5)continue;let mx=0,my=0;for(const f of g){const q=model.predict(f);mx+=q[0]/g.length;my+=q[1]/g.length}errs.push(Math.hypot(mx-p[0]*SW,my-p[1]*SH))}
+  $('calDot').style.display='none';
+  const diag=Math.hypot(SW,SH);valErr=errs.length?errs.reduce((a,b)=>a+b)/errs.length/diag:0.5;
+  const pct=Math.round(valErr*100);
+  const good=valErr<0.2;
+  msg((good?'Calibration done.':'Calibration is rough.')+'<br><span style="font-size:15px;color:#a49cb5">Average error ≈ '+pct+'% of the screen diagonal. '+(good?'Changes will stay well away from your gaze.':'Changes will be restricted to blinks and to the far side of the screen.')+'</span>');
+  buttons([['Test my gaze',gazeTest],['Recalibrate',calibrate],['Begin watching',startSession,1]]);
+}
+let dbgRaf=0;
+function gazeTest(){
+  msg('');buttons([['Done',()=>{cancelAnimationFrame(dbgRaf);$('gazeDbg').style.display='none';buttons([['Recalibrate',calibrate],['Begin watching',startSession,1]])},1]]);
+  const g=$('gazeDbg');g.style.display='block';let sx=SW/2,sy=SH/2;
+  const loop=()=>{if(F&&!eyesClosed){const q=model.predict(F.f);sx+=(q[0]-sx)*.25;sy+=(q[1]-sy)*.25;g.style.left=sx+'px';g.style.top=sy+'px'}
+    ctx.fillStyle='#140f22';ctx.fillRect(0,0,SW,SH);ctx.fillStyle='#2e2645';for(const p of [[.12,.1],[.5,.1],[.88,.1],[.12,.5],[.5,.5],[.88,.5],[.12,.9],[.5,.9],[.88,.9]]){ctx.beginPath();ctx.arc(p[0]*SW,p[1]*SH,10,0,7);ctx.fill()}
+    dbgRaf=requestAnimationFrame(loop)};loop();
+  msg('<span style="font-size:15px">The green ring is where the app thinks you\'re looking. Look at the grey dots to check.</span>');
+}
+
+/* ================= session ================= */
+let gaze=null,changes=[],claims=[],T=null,grad=null,lastAbrupt=0,sessStart=0,drawRaf=0,changed=new Set(),framesNear=0;
+function radius(){return Math.max(0.3,2*(valErr||0.25))*Math.hypot(SW,SH)}
+function farTargets(){if(!gaze)return[];const R=radius();return T.filter(t=>{const c=t.c();return Math.hypot(c[0]*SW-gaze[0],c[1]*SH-gaze[1])>R})}
+function startSession(){
+  cancelAnimationFrame(dbgRaf);$('gazeDbg').style.display='none';
+  S=makeScene(seed);S0=clone(S);T=targets(S);changes=[];claims=[];changed=new Set();grad=null;gaze=null;lastAbrupt=0;
+  phase='session';buttons([]);msg('');
+  $('stInfo').textContent='Look around freely. Tap wherever you think something changed.';
+  setTimeout(()=>{if(phase==='session')$('stInfo').textContent=''},6000);
+  sessStart=performance.now();blinks=0;trackedFrames=0;totalFrames=0;
+  frameCb=f=>{if(f.blink<0.35){const q=model.predict(f.f);gaze=gaze?[gaze[0]+(q[0]-gaze[0])*.3,gaze[1]+(q[1]-gaze[1])*.3]:q}};
+  blinkCb=()=>{const now=performance.now();if(phase!=='session'||now-lastAbrupt<4500||now-sessStart<8000)return;
+    const far=farTargets().filter(t=>t.ab);if(!far.length)return;const t=far[Math.floor(Math.random()*far.length)];
+    const label=t.ab[Math.floor(Math.random()*t.ab.length)]();lastAbrupt=now;
+    const c=t.c();changes.push({t:now,id:t.id,label,kind:'blink',x:c[0],y:c[1]});changed.add(t.id)};
+  sessionLoop();
+}
+let lastLoop=0;
+function sessionLoop(ts){
+  if(phase!=='session')return;
+  const now=performance.now(),dt=lastLoop?Math.min(.1,(now-lastLoop)/1000):0;lastLoop=now;
+  const el=(now-sessStart)/1000;
+  S.skyHue=262-28*Math.min(1,el/duration); // global control drift
+  // gradual change management
+  if(!grad&&el>15&&faceOK&&gaze){const far=farTargets().filter(t=>t.gr);if(far.length&&Math.random()<dt/6){const t=far[Math.floor(Math.random()*far.length)];const from=t.gr.get(),d=t.gr.delta[Math.random()<.5?0:1];grad={t,from,to:from+d,p:0,start:now}}}
+  if(grad){const c=grad.t.c();const far=gaze&&faceOK&&Math.hypot(c[0]*SW-gaze[0],c[1]*SH-gaze[1])>radius();
+    if(far){grad.p=Math.min(1,grad.p+dt/9);grad.t.gr.set(grad.from+(grad.to-grad.from)*grad.p)}
+    if(grad.p>=1){changes.push({t:now,id:grad.t.id,label:grad.t.gr.label+' (slowly)',kind:'gradual',x:c[0],y:c[1],t0:grad.start});changed.add(grad.t.id);grad=null}}
+  drawScene(ctx,S,SW,SH);
+  $('trk').style.background=faceOK?'rgba(255,255,255,.15)':'rgba(255,122,89,.8)';
+  if(el>=duration){endSession();return}
+  drawRaf=requestAnimationFrame(sessionLoop);
+}
+stage.addEventListener('pointerdown',e=>{
+  if(phase!=='session'||e.target.tagName==='BUTTON')return;
+  claims.push({t:performance.now(),x:e.clientX/SW,y:e.clientY/SH});
+  const r=document.createElement('div');r.className='ripple';r.style.left=e.clientX+'px';r.style.top=e.clientY+'px';stage.appendChild(r);setTimeout(()=>r.remove(),650);
+});
+
+/* ================= reveal + results ================= */
+let flickIv=0;
+function endSession(){
+  phase='reveal';frameCb=null;blinkCb=null;
+  if(grad){grad.t.gr.set(grad.to);const c=grad.t.c();changes.push({t:performance.now(),id:grad.t.id,label:grad.t.gr.label+' (slowly)',kind:'gradual',x:c[0],y:c[1],t0:grad.start});changed.add(grad.t.id);grad=null}
+  reveal();
+}
+function reveal(){
+  stageOn();phase='reveal';$('stInfo').textContent='';
+  let show0=true,marks=false;
+  const draw=()=>{drawScene(ctx,show0?S0:S,SW,SH);
+    if(marks){ctx.strokeStyle='#ffb547';ctx.lineWidth=3;const TT=targets(S);for(const t of TT){if(!changed.has(t.id))continue;const c=t.c();ctx.beginPath();ctx.arc(c[0]*SW,c[1]*SH,Math.min(SW,SH)*.09,0,7);ctx.stroke()}}
+    ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,SW,52);ctx.fillStyle='#fff';ctx.font='600 15px system-ui';ctx.textAlign='center';ctx.fillText(show0?'BEFORE: when you started':'AFTER: what you were just looking at',SW/2,32)};
+  clearInterval(flickIv);
+  flickIv=setInterval(()=>{ctx.fillStyle='#777';ctx.fillRect(0,0,SW,SH);setTimeout(()=>{show0=!show0;draw()},90)},1300);
+  draw();
+  msg('');buttons([['Circle the changes',()=>{marks=!marks;draw()}],['See results',()=>{clearInterval(flickIv);stage.classList.remove('on');buttons([]);results()},1]]);
+}
+function results(){
+  phase='results';
+  const used=new Set();let caught=0,fa=0;
+  for(const cl of claims){let hit=-1;
+    changes.forEach((ch,i)=>{if(used.has(i))return;const t0=ch.kind==='gradual'?ch.t0:ch.t;if(cl.t<t0||cl.t-ch.t>8000)return;
+      if(Math.hypot((cl.x-ch.x)*SW,(cl.y-ch.y)*SH)<0.22*Math.hypot(SW,SH))hit=i});
+    if(hit>=0){used.add(hit);caught++}else fa++}
+  const N=changes.length;
+  $('rN').textContent=N;$('rC').textContent=caught+(N?' ('+Math.round(caught/N*100)+'%)':'');$('rF').textContent=fa;
+  $('rA').innerHTML='±'+Math.round((valErr||0)*100)+'%<span class="small"> of screen</span>';
+  const tr=totalFrames?trackedFrames/totalFrames:0;
+  $('rTitle').textContent=!N?'Nothing was changed this time.':caught/N<0.25?'You missed almost everything.':caught/N<0.6?'You caught some of it.':'You caught most of it.';
+  $('rText').innerHTML=!N?'The tracker couldn\'t confirm your gaze was far from anything (face lost '+Math.round((1-tr)*100)+'% of the time), so to be safe it changed nothing. Try brighter light and a steadier grip.':
+    'While you looked straight at the picture, <b>'+N+'</b> things in it changed: '+changes.filter(c=>c.kind==='blink').length+' during blinks and '+changes.filter(c=>c.kind==='gradual').length+' gradually. You spotted <b>'+caught+'</b>. '+(caught/N<0.5?'What you saw felt complete and stable, but most of that stability was assumed rather than seen.':'You were unusually alert to the scene. Try again and just relax into looking.')+' The whole sky also shifted colour over the session, regardless of where you looked; did you notice?';
+  $('rList').innerHTML='<b>What changed</b><br>'+(changes.length?changes.map(c=>{const s=Math.round(((c.kind==='gradual'?c.t0:c.t)-sessStart)/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' · '+c.label}).join('<br>'):'(nothing)');
+  show('sRes');
+}
+$('bReveal2').onclick=reveal;
+$('bAgain').onclick=()=>{seed=(Math.random()*1e9)|0;show('sPos');phase='pos'};
+</script>
+</body>
+</html>

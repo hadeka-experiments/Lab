@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<script src="shell.js"></script>
+<meta name="theme-color" content="#06070d">
+<title>Threshold — catch the images at the edge of sleep</title>
+<style>
+:root{--bg:#06070d;--ink:#e9e6f5;--dim:#8c88a6;--line:#1f2036;--acc:#9d8cff;--acc2:#5fd0c8;--red:#ff5a5a;--serif:"Iowan Old Style",Palatino,Georgia,serif;--sans:-apple-system,system-ui,Roboto,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--ink);font-family:var(--sans);min-height:100%;overscroll-behavior:none}
+body{background:radial-gradient(90% 50% at 50% 0%,#151337 0%,var(--bg) 70%) fixed}
+.screen{display:none;max-width:600px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 24px) 22px calc(env(safe-area-inset-bottom) + 30px)}
+.screen.on{display:block}
+h1{font-family:var(--serif);font-weight:400;font-size:52px;line-height:1;letter-spacing:-.02em;margin:10px 0 14px}
+h2{font-family:var(--serif);font-weight:400;font-size:27px;line-height:1.15;margin-bottom:12px}
+p{line-height:1.55;font-size:15.5px;color:#d3cfe6;margin-bottom:12px}
+.small{font-size:13px;color:var(--dim)}b{color:var(--ink)}
+.tag{display:inline-block;font-size:12px;font-weight:650;color:#0b0a18;background:var(--acc);border-radius:99px;padding:4px 10px}
+.btn{display:block;width:100%;border:0;border-radius:14px;background:var(--acc);color:#0b0a18;font:650 17px var(--sans);padding:16px;margin-top:10px}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.btn.small2{padding:11px;font-size:14px;width:auto;display:inline-block;margin-right:6px}
+.card{border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0;background:rgba(255,255,255,.02)}
+ol{margin:4px 0 2px 20px;line-height:1.55;color:#d3cfe6;font-size:15px}ol li{margin-bottom:7px}
+label{display:block;font-size:13px;color:var(--dim);margin:14px 0 6px}
+input[type=text],textarea{width:100%;background:#0e0f1c;border:1px solid var(--line);border-radius:12px;color:var(--ink);font:16px var(--sans);padding:12px}
+textarea{min-height:70px;resize:vertical}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{flex:1;background:none;border:0;color:var(--dim);font:550 15px var(--sans);padding:12px 4px}.seg button.on{background:#1d1a3d;color:var(--acc)}
+svg.hero{width:100%;height:auto;display:block;margin:4px 0 10px}
+.err{color:var(--red);font-size:13px;margin-top:8px}
+/* night */
+#night{position:fixed;inset:0;background:#000;display:none;z-index:9;user-select:none;-webkit-user-select:none;touch-action:none}
+#night.on{display:flex;flex-direction:column;align-items:center;justify-content:center}
+#nState{font-family:var(--serif);font-size:22px;color:#5a1f1f;text-align:center;padding:0 30px;line-height:1.4}
+#nSub{font-size:13px;color:#3d1717;text-align:center;margin-top:10px;padding:0 30px;line-height:1.5}
+#nMeter{width:160px;height:3px;background:#140808;margin-top:22px;border-radius:2px;overflow:hidden}#nMeter i{display:block;height:100%;width:0;background:#5a1f1f}
+#nExit{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 18px);left:50%;transform:translateX(-50%);background:none;border:1px solid #2a0f0f;color:#4a1a1a;border-radius:99px;font:13px var(--sans);padding:12px 20px}
+#nRearm{position:absolute;top:calc(env(safe-area-inset-top) + 16px);left:50%;transform:translateX(-50%);background:none;border:1px solid #2a0f0f;color:#4a1a1a;border-radius:99px;font:12px var(--sans);padding:10px 16px;display:none}
+.cap{border-top:1px solid var(--line);padding:14px 0}
+.cap .h{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin-bottom:8px}
+.cap audio{width:100%;height:40px}
+.cap textarea{margin-top:8px;font-size:15px;min-height:56px}
+.cap .acts{display:flex;gap:14px;margin-top:6px;font-size:13px}.cap .acts a,.cap .acts button{color:var(--acc);background:none;border:0;font:13px var(--sans);text-decoration:none;padding:6px 0}
+.night-h{font-family:var(--serif);font-size:20px;margin:22px 0 4px}
+</style>
+</head>
+<body>
+
+<section class="screen on" id="sIntro">
+  <span class="tag">Sleep experiment</span>
+  <h1>Threshold</h1>
+  <svg class="hero" viewBox="0 0 600 200" aria-hidden="true">
+    <defs><linearGradient id="hz" x1="0" x2="1"><stop offset="0" stop-color="#9d8cff" stop-opacity="0"/><stop offset=".5" stop-color="#9d8cff"/><stop offset="1" stop-color="#5fd0c8" stop-opacity="0"/></linearGradient></defs>
+    <path d="M0 140 C120 140 160 60 260 60 S420 150 600 150" fill="none" stroke="url(#hz)" stroke-width="2.5"/>
+    <text x="20" y="40" fill="#8c88a6" font-size="14" font-family="system-ui">awake</text><text x="510" y="185" fill="#8c88a6" font-size="14" font-family="system-ui">asleep</text>
+    <circle cx="300" cy="92" r="7" fill="#5fd0c8"/><circle cx="300" cy="92" r="16" fill="none" stroke="#5fd0c8" stroke-opacity=".4"/>
+    <text x="318" y="88" fill="#e9e6f5" font-size="15" font-family="Georgia,serif" font-style="italic">← catch it here</text>
+  </svg>
+  <p>As you fall asleep you pass through a brief in-between state called <b>hypnagogia</b>. Images and scenes appear on their own, words come out of nowhere, thoughts turn into pictures. Most of it is gone a few seconds later. You don't remember it because you fall the rest of the way into sleep.</p>
+  <p>Edison and Dalí used a trick to catch it: doze off holding something heavy in your hand, and the clatter as it drops wakes you right at the edge. MIT's <b>Dormio</b> project turned this into a device. Threshold does the same with your phone. You hold it upright as you drift off. When your arm relaxes and the phone tips, it softly asks <i>what were you just seeing?</i> and records your answer, then lets you drift off again.</p>
+  <div class="card"><ol>
+    <li>Lie on your back. Rest your elbow on the bed with your <b>forearm pointing up</b>, holding the phone loosely and upright.</li>
+    <li>Let yourself drift. When your arm sags and the phone tips more than about 35°, you'll hear a soft chime and the question.</li>
+    <li>Answer out loud, half-asleep, without trying to make sense. It stops recording when you go quiet.</li>
+    <li>Raise your arm again. After a few cycles it lets you sleep. In the morning you can listen back and add notes.</li>
+  </ol></div>
+  <p class="small">The screen stays on (pure black, very dim text) because browsers can't use sensors with the screen off. Plug in your charger. Turn the volume up and enable Do Not Disturb. Everything stays on this phone.</p>
+  <button class="btn" id="toSetup">Set up tonight</button>
+  <button class="btn ghost" id="toMorning">Morning: my recordings</button>
+</section>
+
+<section class="screen" id="sSetup">
+  <h2>Tonight's session</h2>
+  <label>Something to think about while you drift off (optional, "dream incubation")</label>
+  <input type="text" id="theme" placeholder="e.g. a door, the sea, my grandfather's house" maxlength="80">
+  <p class="small" style="margin-top:6px">Dormio research found that suggesting a theme as people drift off makes it show up in their hypnagogic images. Any language works, including Arabic.</p>
+  <label>The question you'll hear</label>
+  <input type="text" id="prompt" value="Tell me. What were you just seeing?">
+  <div style="margin-top:8px">
+    <button class="btn ghost small2" id="recPrompt">● Record it in my own voice</button>
+    <button class="btn ghost small2" id="playPrompt" style="display:none">▶ Play</button>
+    <span class="small" id="promptState"></span>
+  </div>
+  <label>How many catches before letting you sleep</label>
+  <div class="seg" id="cycSeg"><button data-n="2">2</button><button data-n="3" class="on">3</button><button data-n="5">5</button><button data-n="8">8</button></div>
+  <label>Tilt that counts as "drifting off"</label>
+  <div class="seg" id="angSeg"><button data-a="25">Light 25°</button><button data-a="35" class="on">Medium 35°</button><button data-a="50">Deep 50°</button></div>
+  <button class="btn" id="startNight">Begin the night</button>
+  <button class="btn ghost" id="startTest">Try it now (awake, 1 catch)</button>
+  <p class="err" id="setupErr"></p>
+</section>
+
+<section class="screen" id="sMorning">
+  <span class="tag">Morning</span>
+  <h2 style="margin-top:12px">What you said at the threshold</h2>
+  <p class="small" id="mEmpty"></p>
+  <div id="mList"></div>
+  <button class="btn ghost" id="mBack">Back</button>
+</section>
+
+<div id="night">
+  <button id="nRearm">My position changed: re-arm here</button>
+  <div id="nState">…</div>
+  <div id="nSub"></div>
+  <div id="nMeter"><i id="nMeterI"></i></div>
+  <button id="nExit">Hold to end</button>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0)}
+$('toSetup').onclick=()=>show('sSetup');$('toMorning').onclick=openMorning;$('mBack').onclick=()=>show('sIntro');
+let cycles=3,angleTh=35;
+$('cycSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('cycSeg').querySelectorAll('button').forEach(z=>z.classList.remove('on'));b.classList.add('on');cycles=+b.dataset.n});
+$('angSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('angSeg').querySelectorAll('button').forEach(z=>z.classList.remove('on'));b.classList.add('on');angleTh=+b.dataset.a});
+try{const s=JSON.parse(localStorage.getItem('thr_set')||'{}');if(s.theme)$('theme').value=s.theme;if(s.prompt)$('prompt').value=s.prompt}catch(e){}
+
+/* ---------- storage ---------- */
+let dbp=null;
+function db(){if(dbp)return dbp;dbp=new Promise((res,rej)=>{const r=indexedDB.open('threshold',1);r.onupgradeneeded=()=>{r.result.createObjectStore('caps',{keyPath:'id',autoIncrement:true});r.result.createObjectStore('kv')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});return dbp}
+async function tx(store,mode,fn){const d=await db();return new Promise((res,rej)=>{const t=d.transaction(store,mode),s=t.objectStore(store);const r=fn(s);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)})}
+const put=(o)=>tx('caps','readwrite',s=>s.put(o)), all=()=>tx('caps','readonly',s=>s.getAll()), del=id=>tx('caps','readwrite',s=>s.delete(id));
+const kvset=(k,v)=>tx('kv','readwrite',s=>s.put(v,k)), kvget=k=>tx('kv','readonly',s=>s.get(k));
+
+/* ---------- audio ---------- */
+let ac=null,mic=null,analyser=null,abuf=null,mime='';
+function pickMime(){for(const m of['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg'])if(window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))return m;return''}
+async function ensureAudio(){
+  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)()}
+  if(ac.state!=='running')try{await ac.resume()}catch(e){}
+  if(!mic){mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    const src=ac.createMediaStreamSource(mic);analyser=ac.createAnalyser();analyser.fftSize=1024;src.connect(analyser);abuf=new Float32Array(analyser.fftSize);mime=pickMime()}
+}
+function level(){analyser.getFloatTimeDomainData(abuf);let s=0;for(const v of abuf)s+=v*v;return Math.sqrt(s/abuf.length)}
+function chime(){if(!ac)return;const t=ac.currentTime;[[523.25,0],[783.99,.18]].forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.22,t+d+.03);g.gain.exponentialRampToValueAtTime(.0005,t+d+2.2);o.connect(g).connect(ac.destination);o.start(t+d);o.stop(t+d+2.3)})}
+const isAr=s=>/[؀-ۿ]/.test(s);
+function say(text){return new Promise(res=>{if(!text||!window.speechSynthesis){res();return}
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=.82;u.pitch=.9;u.volume=1;u.lang=isAr(text)?'ar-EG':'en-US';
+    const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith(isAr(text)?'ar':'en'));if(v)u.voice=v;
+    let done=false;const fin=()=>{if(!done){done=true;res()}};u.onend=fin;u.onerror=fin;setTimeout(fin,4000+text.length*120);speechSynthesis.speak(u)}catch(e){res()}})}
+let ownPrompt=null; // {buf,mime}
+kvget('prompt').then(p=>{if(p){ownPrompt=p;$('playPrompt').style.display='inline-block';$('promptState').textContent='using your recorded voice'}}).catch(()=>{});
+async function playOwn(){if(!ownPrompt)return;await ensureAudio();return new Promise(async res=>{try{const b=await ac.decodeAudioData(ownPrompt.buf.slice(0));const s=ac.createBufferSource();s.buffer=b;const g=ac.createGain();g.gain.value=1.6;s.connect(g).connect(ac.destination);s.onended=res;s.start()}catch(e){res()}})}
+async function askQuestion(){if(ownPrompt)await playOwn();else await say($('prompt').value.trim()||'What were you just seeing?')}
+$('recPrompt').onclick=async()=>{
+  try{await ensureAudio()}catch(e){$('setupErr').textContent='Microphone access is needed.';return}
+  const b=$('recPrompt');if(b.dataset.rec){b.recorder.stop();return}
+  const r=new MediaRecorder(mic,mime?{mimeType:mime}:undefined),ch=[];r.ondataavailable=e=>e.data.size&&ch.push(e.data);
+  r.onstop=async()=>{delete b.dataset.rec;b.textContent='● Re-record my voice';const blob=new Blob(ch,{type:r.mimeType||mime});ownPrompt={buf:await blob.arrayBuffer(),mime:blob.type};
+    try{await kvset('prompt',ownPrompt)}catch(e){}$('playPrompt').style.display='inline-block';$('promptState').textContent='using your recorded voice'};
+  b.dataset.rec=1;b.recorder=r;b.textContent='■ Stop';$('promptState').textContent='recording… speak softly';r.start();setTimeout(()=>{if(b.dataset.rec)r.stop()},10000);
+};
+$('playPrompt').onclick=()=>playOwn();
+
+/* ---------- motion ---------- */
+let g=[0,0,0],gReady=false,motionOn=false,lastMotion=0;
+function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;lastMotion=performance.now();
+  const k=gReady?.12:1;g=[g[0]+(a.x-g[0])*k,g[1]+(a.y-g[1])*k,g[2]+(a.z-g[2])*k];gReady=true}
+async function ensureMotion(){
+  let perm='n/a';
+  if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){try{perm=await DeviceMotionEvent.requestPermission()}catch(e){perm='error'}}
+  if(!motionOn){addEventListener('devicemotion',onMotion);motionOn=true}
+  await new Promise(r=>setTimeout(r,900));
+  if(!gReady)throw new Error(perm==='denied'?'Motion access was declined. On iPhone: close the tab and reopen, then allow "Motion & Orientation" when asked.':'This browser is not giving motion-sensor data. Try Safari on iPhone or Chrome on Android.');
+}
+const norm=v=>Math.hypot(v[0],v[1],v[2])||1;
+const angle=(a,b)=>Math.acos(Math.max(-1,Math.min(1,(a[0]*b[0]+a[1]*b[1]+a[2]*b[2])/(norm(a)*norm(b)))))*180/Math.PI;
+
+/* ---------- night state machine ---------- */
+let N=null,wake=null,loopT=0;
+async function getWake(){try{wake=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&N&&N.state!=='done'){getWake();setSub('If the screen locked, the session paused. It has resumed.')}});
+function setState(t,sub){$('nState').textContent=t;$('nSub').textContent=sub||''}
+const setSub=s=>$('nSub').textContent=s;
+const meter=v=>$('nMeterI').style.width=Math.round(Math.max(0,Math.min(1,v))*100)+'%';
+
+async function begin(test){
+  $('setupErr').textContent='';
+  try{localStorage.setItem('thr_set',JSON.stringify({theme:$('theme').value,prompt:$('prompt').value}))}catch(e){}
+  try{await ensureAudio()}catch(e){$('setupErr').textContent='Microphone access is needed to record your answers ('+(e.name||e)+').';return}
+  try{await ensureMotion()}catch(e){$('setupErr').textContent=e.message;return}
+  if(!mime&&!window.MediaRecorder){$('setupErr').textContent='This browser cannot record audio.';return}
+  say(' ');
+  await getWake();
+  N={test,night:new Date().toLocaleDateString('en-CA')+(test?' (test)':''),started:Date.now(),target:test?1:cycles,done:0,state:'settle',stableSince:0,hist:[],base:null,armT:0,overSince:0,floor:0.003,lastBase:null};
+  $('night').classList.add('on');
+  setState('Raise your forearm','Elbow on the bed, phone upright in a loose grip. Hold still.');
+  clearInterval(loopT);loopT=setInterval(tick,100);
+}
+$('startNight').onclick=()=>begin(false);$('startTest').onclick=()=>begin(true);
+
+function tick(){
+  if(!N)return;const now=performance.now();
+  if(now-lastMotion>3000&&N.state!=='rec'&&N.state!=='ask'){setSub('No motion data. The screen may have locked. Keep this page open.')}
+  const cur=g.slice();
+  N.hist.push({t:now,v:cur});while(N.hist.length&&now-N.hist[0].t>3000)N.hist.shift();
+  const spread=N.hist.length?Math.max(...N.hist.map(h=>angle(h.v,cur))):99;
+  if(N.state==='settle'){
+    const posOK=!N.lastBase||angle(cur,N.lastBase)<25;
+    const stable=spread<5&&N.hist.length>20&&posOK;
+    meter(stable?1-(3-(now-N.hist[0].t)/1000)/3:0);
+    if(stable&&now-N.hist[0].t>=2900&&(!N.restUntil||now>N.restUntil)){N.base=cur;N.lastBase=cur;N.state='armed';N.armT=now;N.overSince=0;meter(0);
+      $('nRearm').style.display='none';
+      setState(N.done?'Drift again…':'Drift off…',(N.target-N.done)+' catch'+(N.target-N.done>1?'es':'')+' to go. Let your arm stay up on its own.');
+      const th=$('theme').value.trim();if(!N.test&&th&&N.done===0)setTimeout(()=>say(isAr(th)?'فكّر في '+th:'Think of '+th+'.'),1200);
+    }else if(!stable){setSub(posOK?'Hold still…':'Raise your arm back to where it was.')}
+    if(N.lastBase&&!posOK&&now-(N.settleStart||now)>20000)$('nRearm').style.display='block';
+  }
+  else if(N.state==='armed'){
+    const a=angle(cur,N.base);meter(a/angleTh);
+    const lv=level();N.floor=N.floor*0.995+Math.min(lv,N.floor*3)*0.005;
+    if(a>angleTh){if(!N.overSince)N.overSince=now;if(now-N.overSince>700)trigger(now)}else N.overSince=0;
+  }
+}
+async function trigger(now){
+  N.state='ask';meter(0);const latency=(now-N.armT)/1000;
+  setState('…','');
+  await new Promise(r=>setTimeout(r,1200));
+  chime();await new Promise(r=>setTimeout(r,1500));
+  await askQuestion();
+  N.state='rec';setState('Listening…','Say whatever was there. It stops when you go quiet.');
+  const rec=new MediaRecorder(mic,mime?{mimeType:mime}:undefined),chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  const t0=performance.now();let spoke=false,lastVoice=t0;const th=Math.max(0.012,N.floor*4);
+  rec.start(500);
+  await new Promise(res=>{const iv=setInterval(()=>{const lv=level(),t=performance.now();meter(lv/th/2);
+      if(lv>th){spoke=true;lastVoice=t}
+      const el=t-t0;if(el>60000||(spoke&&t-lastVoice>5000&&el>3000)||(!spoke&&el>14000)){clearInterval(iv);res()}},100)});
+  await new Promise(res=>{rec.onstop=res;rec.stop()});
+  const blob=new Blob(chunks,{type:rec.mimeType||mime});
+  N.done++;
+  try{await put({night:N.night,t:Date.now(),cycle:N.done,latency,dur:(performance.now()-t0)/1000,spoke,mime:blob.type,buf:await blob.arrayBuffer(),note:'',theme:$('theme').value.trim()})}catch(e){}
+  if(N.done>=N.target){
+    N.state='done';clearInterval(loopT);meter(0);
+    await say(N.test?'That was the test. It works.':'That\'s all for tonight. Sleep well.');
+    setState(N.test?'Test complete':'Sleep well',N.test?'Hold the button below to see your recording.':'Your catches are saved. You can let the phone go.');
+    try{wake&&wake.release()}catch(e){}
+    return;
+  }
+  chime();await say('Thank you. Raise your arm, and drift again.');
+  N.state='settle';N.hist=[];N.restUntil=performance.now()+8000;N.settleStart=performance.now();
+  setState('Raise your forearm again','Back to where it was. Hold still.');
+}
+$('nRearm').onclick=()=>{if(N){N.lastBase=null;N.hist=[];setSub('Re-arming in your new position. Hold still.');$('nRearm').style.display='none'}};
+// hold to exit
+let holdT=0;const ex=$('nExit');
+ex.addEventListener('pointerdown',()=>{ex.textContent='keep holding…';holdT=setTimeout(endNight,1500)});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>ex.addEventListener(ev,()=>{clearTimeout(holdT);ex.textContent='Hold to end'}));
+function endNight(){clearInterval(loopT);N=null;try{speechSynthesis.cancel()}catch(e){}$('night').classList.remove('on');try{wake&&wake.release()}catch(e){}openMorning()}
+
+/* ---------- morning ---------- */
+async function openMorning(){
+  show('sMorning');const L=$('mList');L.innerHTML='';
+  let items=[];try{items=await all()}catch(e){$('mEmpty').textContent='Storage unavailable in this browser.';return}
+  $('mEmpty').textContent=items.length?'Listen, then write down what you remember. Your notes save automatically.':'No catches yet. Tonight, then.';
+  const byNight={};for(const it of items.sort((a,b)=>b.t-a.t))(byNight[it.night]=byNight[it.night]||[]).push(it);
+  for(const [night,list] of Object.entries(byNight)){
+    const h=document.createElement('div');h.className='night-h';h.textContent=night;L.appendChild(h);
+    const lat=list.map(x=>x.latency).filter(Boolean);
+    if(lat.length){const s=document.createElement('p');s.className='small';const avg=lat.reduce((a,b)=>a+b,0)/lat.length;s.textContent='Average time from arming to arm-drop: '+fmt(avg)+(list[0].theme?' · theme: '+list[0].theme:'');L.appendChild(s)}
+    for(const it of list.sort((a,b)=>a.cycle-b.cycle)){
+      const d=document.createElement('div');d.className='cap';const url=URL.createObjectURL(new Blob([it.buf],{type:it.mime}));
+      const ext=(it.mime||'').includes('mp4')?'m4a':(it.mime||'').includes('ogg')?'ogg':'webm';
+      d.innerHTML=`<div class="h"><span>Catch ${it.cycle} · ${new Date(it.t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span><span>${it.latency?'drifted in '+fmt(it.latency):''}${it.spoke?'':' · silent'}</span></div><audio controls preload="metadata"></audio><textarea placeholder="What did you see? (write it as you remember it)"></textarea><div class="acts"><a download="threshold-${it.night.slice(0,10)}-${it.cycle}.${ext}">Download audio</a><button>Delete</button></div>`;
+      d.querySelector('audio').src=url;d.querySelector('a').href=url;
+      const ta=d.querySelector('textarea');ta.value=it.note||'';let st=0;ta.oninput=()=>{clearTimeout(st);st=setTimeout(()=>{it.note=ta.value;put(it).catch(()=>{})},400)};
+      d.querySelector('button').onclick=async()=>{if(d.dataset.c){await del(it.id);d.remove()}else{d.dataset.c=1;d.querySelector('button').textContent='Tap again to delete'}};
+      L.appendChild(d);
+    }
+  }
+}
+function fmt(s){s=Math.round(s);return s<60?s+' s':Math.floor(s/60)+' min '+(s%60)+' s'}
+if(window.speechSynthesis)speechSynthesis.getVoices();
+}
+</script>
+</body>
+</html>

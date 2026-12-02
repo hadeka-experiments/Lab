@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<script src="shell.js"></script>
+<meta name="theme-color" content="#101214">
+<title>Blind Spot Cartographer</title>
+<style>
+:root{--bg:#101214;--ink:#eef0ec;--dim:#8d948f;--line:#2a2f2e;--acc:#d9f04a;--red:#ff4d3d;--serif:"Iowan Old Style",Palatino,Georgia,serif;--sans:-apple-system,system-ui,Roboto,sans-serif;--mono:ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--ink);font-family:var(--sans);min-height:100%;overscroll-behavior:none}
+.screen{display:none;max-width:620px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 26px) calc(env(safe-area-inset-right) + 22px) calc(env(safe-area-inset-bottom) + 30px) calc(env(safe-area-inset-left) + 22px)}
+.screen.on{display:block}
+h1{font-family:var(--serif);font-weight:400;font-size:44px;line-height:1.02;letter-spacing:-.02em;margin:8px 0 16px}
+h2{font-family:var(--serif);font-weight:400;font-size:26px;line-height:1.15;margin:4px 0 12px}
+p{line-height:1.55;font-size:15.5px;color:#cfd4cf;margin-bottom:12px}
+.small{font-size:13px;color:var(--dim)}
+b{color:var(--ink)}
+.tag{display:inline-block;font-size:12px;color:var(--bg);background:var(--acc);border-radius:99px;padding:4px 10px;font-weight:600}
+.btn{display:block;width:100%;border:0;border-radius:14px;background:var(--acc);color:#111;font:650 17px var(--sans);padding:16px;margin-top:10px}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.btn:active{transform:scale(.985)}
+.card{border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+ol{margin:4px 0 4px 20px;line-height:1.55;color:#cfd4cf;font-size:15px}ol li{margin-bottom:7px}
+.hero{display:block;width:100%;height:auto;margin:8px 0 4px}
+input[type=range]{width:100%;accent-color:var(--acc);height:44px}
+#cardBox{height:120px;border:2px dashed var(--acc);border-radius:10px;margin:18px 0 6px;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:13px}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:8px 0}
+.seg button{flex:1;background:none;border:0;color:var(--dim);font:550 15px var(--sans);padding:13px 4px}
+.seg button.on{background:#262c22;color:var(--acc)}
+.big{font-family:var(--serif);font-size:40px;color:var(--acc)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.stat{border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat .k{font-size:12px;color:var(--dim)}.stat .v{font-family:var(--serif);font-size:26px;margin-top:3px}
+#map{width:100%;display:block;border-radius:14px;background:#181b1d}
+/* stage */
+#stage{position:fixed;inset:0;display:none;background:#262626;touch-action:none;user-select:none;-webkit-user-select:none;z-index:5}
+#stage.on{display:block}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%}
+#hud{position:absolute;left:90px;right:90px;bottom:calc(env(safe-area-inset-bottom) + 10px);text-align:center;font-size:13px;color:#aaa;pointer-events:none;padding:6px 10px;background:rgba(20,20,20,.8);border-radius:10px}#hud:empty{display:none}
+#hudTop{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:0;right:0;text-align:center;font-size:12px;color:#777;pointer-events:none}
+.stBtn{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 8px);background:#333;color:#ccc;border:0;border-radius:10px;font:500 13px var(--sans);padding:10px 12px;z-index:2}
+#stQuit{left:calc(env(safe-area-inset-left) + 10px)}#stAlt{right:calc(env(safe-area-inset-right) + 10px)}
+#rotate{position:fixed;inset:0;background:#101214;z-index:9;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:18px;line-height:1.5}
+@media (orientation:portrait){body.needLand #rotate{display:flex}}
+#demoBar{position:absolute;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 10px);display:none;gap:6px;z-index:2}
+#demoBar button{background:#333;color:#ddd;border:0;border-radius:9px;font:500 12px var(--sans);padding:9px 10px}
+#demoBar button.on{background:var(--acc);color:#111}
+</style>
+</head>
+<body>
+<div id="rotate"><div>↻<br>Turn your phone sideways (landscape) for this step.<br><span class="small">If it won't rotate, turn off rotation lock.</span></div></div>
+
+<section class="screen on" id="sIntro">
+  <span class="tag">Vision experiment</span>
+  <h1>Blind Spot Cartographer</h1>
+  <svg class="hero" viewBox="0 0 600 220" aria-hidden="true">
+    <defs><radialGradient id="g" cx="50%" cy="50%"><stop offset="0" stop-color="#d9f04a" stop-opacity=".9"/><stop offset="1" stop-color="#d9f04a" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="300" cy="110" r="100" fill="none" stroke="#2a2f2e"/><circle cx="300" cy="110" r="60" fill="none" stroke="#2a2f2e"/><circle cx="300" cy="110" r="20" fill="none" stroke="#2a2f2e"/>
+    <line x1="180" y1="110" x2="420" y2="110" stroke="#2a2f2e"/><line x1="300" y1="0" x2="300" y2="220" stroke="#2a2f2e"/>
+    <ellipse cx="385" cy="118" rx="18" ry="25" fill="url(#g)"/><ellipse cx="385" cy="118" rx="18" ry="25" fill="none" stroke="#d9f04a" stroke-dasharray="3 3"/>
+    <path d="M296 110h8M300 106v8" stroke="#ff4d3d" stroke-width="2"/>
+  </svg>
+  <p>Each of your eyes has a hole in its vision. At the spot where the optic nerve leaves the eyeball there are <b>no light receptors at all</b>. That patch of your visual field is roughly as wide as ten full moons side by side. Yet you have never noticed a hole, even with one eye closed.</p>
+  <p>That's because your brain <b>fills the hole with a guess</b>. This experiment maps the exact shape and size of your own blind spot, then lets you watch your brain fill it in.</p>
+  <div class="card"><ol>
+    <li><b>Calibrate:</b> hold a bank card against the screen so the app knows its real size.</li>
+    <li><b>Find:</b> close one eye, stare at a cross, and tap when a moving dot disappears and when it comes back.</li>
+    <li><b>Map:</b> dots flash around the spot. Tap whenever you see one. Takes about 3 minutes.</li>
+    <li><b>Explore:</b> your map in degrees, then filling-in demos placed exactly on your own blind spot.</li>
+  </ol></div>
+  <p class="small">You'll need a quiet few minutes and somewhere to rest your elbows, because the phone has to stay at the same distance throughout. Works on any phone, in landscape. Nothing leaves your device.</p>
+  <button class="btn" id="goCal">Begin</button>
+</section>
+
+<section class="screen" id="sCal">
+  <h2>1 · Screen size</h2>
+  <p>Hold any bank card, ID card or loyalty card (standard size) <b>upright</b> against the screen, so its short side runs across. Drag the slider until the dashed box is <b>exactly as wide as the card's short side</b> (53.98 mm).</p>
+  <div id="cardBox">card width</div>
+  <input type="range" id="cardW" min="120" max="900" value="330">
+  <p class="small" id="calOut"></p>
+  <button class="btn" id="calDone">That matches</button>
+  <button class="btn ghost" id="calSkip">No card nearby: use an estimate</button>
+</section>
+
+<section class="screen" id="sSetup">
+  <h2>2 · Which eye?</h2>
+  <div class="seg" id="eyeSeg"><button data-e="right" class="on">Test right eye</button><button data-e="left">Test left eye</button></div>
+  <p id="eyeTxt"></p>
+  <div class="card">
+    <p style="margin:0">Hold the screen about <span class="big" id="distTxt">30 cm</span> from your open eye, level with it, with your elbows resting on a table or your knees.</p>
+    <p class="small" style="margin:8px 0 0" id="distHint"></p>
+  </div>
+  <p class="small">Keep your gaze locked on the <b style="color:var(--red)">red cross</b> the whole time, even when something moves at the edge of your vision. Looking away ruins the map. Tap anywhere on the screen to answer.</p>
+  <button class="btn" id="goSweep">Start: find the blind spot</button>
+</section>
+
+<section class="screen" id="sResult">
+  <span class="tag" id="resTag">Your blind spot</span>
+  <h2 id="resTitle" style="margin-top:12px"></h2>
+  <canvas id="map" width="900" height="700"></canvas>
+  <p class="small" style="margin-top:6px">Map in degrees of visual angle, centered on your blind spot. Bright cells: your blind spot (dots you never saw). Faint cells: isolated misses, probably blinks or lapses, left out of the measurements. Dashed oval: the textbook average size (about 5.5° wide × 7.5° tall).</p>
+  <div class="stats">
+    <div class="stat"><div class="k">Width × height</div><div class="v" id="rSize">—</div></div>
+    <div class="stat"><div class="k">Area</div><div class="v" id="rArea">—</div></div>
+    <div class="stat"><div class="k">Full moons that fit across</div><div class="v" id="rMoons">—</div></div>
+    <div class="stat"><div class="k">Reliability</div><div class="v" id="rRel">—</div></div>
+  </div>
+  <p id="rText"></p>
+  <details class="card"><summary class="small">How it's measured, and the limits</summary>
+    <p class="small" style="margin-top:8px">The card calibration turns screen pixels into millimetres. Your phone can't measure its distance from your eye, so the app uses a well-established fact: the blind spot's center sits about <b>15.5° from the point you're looking at</b>. Most people fall within about ±1° of that. From where <i>your</i> spot appeared on the screen, the app works out your viewing distance and converts everything to degrees. Treat the degree figures as accurate to roughly ±7%.</p>
+    <p class="small"><b>Catch trials</b> check how reliable your answers were. Sometimes a dot flashes right in the middle of your blind spot; seeing it means your eye drifted off the cross. Sometimes nothing flashes; tapping then is a false alarm. If either rate is high, take the map with a grain of salt.</p>
+  </details>
+  <button class="btn" id="goDemo">See your brain fill the hole</button>
+  <button class="btn ghost" id="again">Map the other eye / redo</button>
+</section>
+
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="hudTop"></div><div id="hud"></div>
+  <div id="demoBar"><button data-p="stripes" class="on">Stripes</button><button data-p="grid">Grid</button><button data-p="noise">Noise</button><button data-p="line">Line</button><button data-p="text">Text</button></div>
+  <button class="stBtn" id="stQuit">✕ Stop</button><button class="stBtn" id="stAlt" style="display:none"></button>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const TAN=Math.tan(15.5*Math.PI/180), DEG=180/Math.PI;
+let mmpx=null; try{mmpx=+localStorage.getItem('bs_mmpx')||null}catch(e){}
+let eye='right', dEst=300; // mm
+const cv=$('cv'), ctx=cv.getContext('2d');
+let mode='idle', raf=0, onTap=null;
+const res={};
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0)}
+const P=mm=>mm/mmpx, MM=p=>p*mmpx;
+const SW=()=>innerWidth, SH=()=>innerHeight;
+const dir=()=>eye==='right'?1:-1;
+function fix(){return {x:eye==='right'?P(9):SW()-P(9), y:SH()*0.36}}
+
+// ---------- calibration ----------
+const cw=$('cardW'),box=$('cardBox');
+const CARD=53.98;
+function calUpd(){const w=Math.min(+cw.value,innerWidth-44);box.style.width=w+'px';box.style.height=Math.round(w*85.6/CARD*0.45)+'px';$('calOut').textContent='≈ '+(w/CARD).toFixed(2)+' screen points per mm';}
+cw.min=120;cw.max=Math.max(200,innerWidth-44);cw.value=Math.min(cw.max,Math.round(CARD*6.1));
+if(mmpx)cw.value=Math.min(cw.max,Math.round(CARD/mmpx));
+cw.oninput=calUpd;
+$('goCal').onclick=()=>{show('sCal');calUpd()};
+$('calDone').onclick=()=>{mmpx=CARD/Math.min(+cw.value,innerWidth-44);try{localStorage.setItem('bs_mmpx',mmpx)}catch(e){};setup()};
+$('calSkip').onclick=()=>{mmpx=1/6.1;setup()};
+
+function setup(){show('sSetup');eyeTxt()}
+$('eyeSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('eyeSeg').querySelectorAll('button').forEach(z=>z.classList.remove('on'));b.classList.add('on');eye=b.dataset.e;eyeTxt()});
+function landWmm(){return Math.max(innerWidth,innerHeight)*mmpx}
+function eyeTxt(){
+  $('eyeTxt').innerHTML=eye==='right'?'Close or cover your <b>left</b> eye. The cross will be on the <b>left</b> edge of the screen.':'Close or cover your <b>right</b> eye. The cross will be on the <b>right</b> edge of the screen.';
+  const W=landWmm();dEst=Math.max(180,Math.min(450,(0.58*W-9)/TAN));
+  $('distTxt').textContent=Math.round(dEst/10)+' cm';
+  $('distHint').textContent='That\'s about '+(dEst/85.6).toFixed(1)+' card-widths, roughly a forearm\'s length from wrist to elbow. It doesn\'t need to be exact, just steady.';
+}
+
+// ---------- stage ----------
+function stageOn(){
+  $('stage').classList.add('on');document.body.classList.add('needLand');
+  try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
+  try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}
+  resize();
+}
+function stageOff(){$('stage').classList.remove('on');document.body.classList.remove('needLand');cancelAnimationFrame(raf);clearTimeout(trialT);mode='idle';$('demoBar').style.display='none';$('stAlt').style.display='none';
+  try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}}
+function resize(){const d=devicePixelRatio||1;cv.width=SW()*d;cv.height=SH()*d;ctx.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',()=>{if($('stage').classList.contains('on'))resize()});
+function landscape(){return innerWidth>innerHeight}
+function cross(){const f=fix();ctx.strokeStyle='#ff4d3d';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(f.x-P(2.5),f.y);ctx.lineTo(f.x+P(2.5),f.y);ctx.moveTo(f.x,f.y-P(2.5));ctx.lineTo(f.x,f.y+P(2.5));ctx.stroke()}
+function bg(c){ctx.fillStyle=c||'#262626';ctx.fillRect(0,0,SW(),SH())}
+function dot(x,y,r){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+const tapHandler=e=>{if(e.target.tagName==='BUTTON')return;e.preventDefault();onTap&&onTap(performance.now())};
+$('stage').addEventListener('pointerdown',tapHandler);
+addEventListener('keydown',e=>{if(e.code==='Space'&&$('stage').classList.contains('on')){e.preventDefault();onTap&&onTap(performance.now())}});
+$('stQuit').onclick=()=>{stageOff();show(res.map?'sResult':'sSetup')};
+
+// ---------- sweeps ----------
+let sw=null;
+$('goSweep').onclick=()=>{stageOn();startSweeps()};
+function startSweeps(){
+  sw={axis:'h',pass:0,taps:[],h:[],v:[]};runPass();
+}
+function passGeom(){
+  const f=fix(), dpx=P(dEst);
+  if(sw.axis==='h'){const y=f.y+0.026*dpx;
+    let a=f.x+dir()*0.13*dpx, b=f.x+dir()*0.43*dpx; b=Math.max(P(4),Math.min(SW()-P(4),b));
+    return sw.pass===0?{a:{x:a,y},b:{x:b,y}}:{a:{x:b,y},b:{x:a,y}}}
+  const x=res.cx, top=Math.max(P(4),f.y-0.16*dpx), bot=Math.min(SH()-P(4),f.y+0.22*dpx);
+  return sw.pass===0?{a:{x,y:top},b:{x,y:bot}}:{a:{x,y:bot},b:{x,y:top}};
+}
+function runPass(){
+  if(!landscape()){mode='waitLand';$('hud').textContent='';const iv=setInterval(()=>{if(landscape()){clearInterval(iv);resize();runPass()}},300);return}
+  mode='sweep';sw.taps=[];
+  const g=passGeom(),len=Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y),speed=P(0.024*dEst); // ~1.4°/s
+  const dur=len/speed*1000;let t0=null;
+  $('hudTop').textContent=(sw.axis==='h'?'Sideways':'Up–down')+' pass '+(sw.pass+1)+' of 2';
+  $('hud').textContent='Stare at the cross. Tap when the dot VANISHES, tap again when it RETURNS.';
+  onTap=t=>{if(mode!=='sweep')return;if(sw.taps.length&&t-sw.taps[sw.taps.length-1].t<250)return;const u=Math.min(1,(t-t0)/dur);sw.taps.push({t,x:g.a.x+(g.b.x-g.a.x)*u,y:g.a.y+(g.b.y-g.a.y)*u});
+    $('hud').textContent=sw.taps.length===1?'Gone. Keep staring; tap when it comes back.':'Got it.'};
+  const step=ts=>{if(mode!=='sweep')return;if(t0===null){t0=ts+900}
+    const u=Math.max(0,Math.min(1,(ts-t0)/dur));bg();cross();
+    dot(g.a.x+(g.b.x-g.a.x)*u,g.a.y+(g.b.y-g.a.y)*u,P(0.0055*dEst));
+    if(u>=1){endPass();return}raf=requestAnimationFrame(step)};
+  raf=requestAnimationFrame(step);
+}
+function endPass(){
+  mode='between';const k=sw.axis==='h'?'x':'y';
+  if(sw.taps.length<2){$('hud').innerHTML='';bg();cross();
+    msgStage('The dot never vanished and came back. Check that the correct eye is closed, keep your gaze on the cross, and try holding the phone a little closer or farther away.','Retry',()=>runPass());return}
+  const p=[sw.taps[0][k],sw.taps[1][k]];(sw.axis==='h'?sw.h:sw.v).push(p);
+  if(sw.pass===0){sw.pass=1;setTimeout(runPass,700);return}
+  const arr=sw.axis==='h'?sw.h:sw.v;
+  // pass0 a->b: [enter edge, exit edge] (lagged forward). pass1 b->a: [exit-side edge, enter-side edge] (lagged backward)
+  const e1=(arr[0][0]+arr[1][1])/2, e2=(arr[0][1]+arr[1][0])/2;
+  if(sw.axis==='h'){res.cx=(e1+e2)/2;res.hw=Math.abs(e2-e1);
+    const off=Math.abs(MM(res.cx-fix().x));dEst=off/TAN; // refine distance from spot position
+    sw.axis='v';sw.pass=0;setTimeout(runPass,800)}
+  else{res.cy=(e1+e2)/2;res.vh=Math.abs(e2-e1);startMap()}
+}
+function msgStage(text,btn,fn){mode='msg';bg();
+  $('hud').textContent='';$('hudTop').textContent='';
+  ctx.fillStyle='#ddd';ctx.font='16px '+getComputedStyle(document.body).fontFamily;ctx.textAlign='center';
+  const words=text.split(' ');let line='',y=SH()*0.32,lines=[];for(const w of words){if(ctx.measureText(line+w).width>SW()*0.7){lines.push(line);line=''}line+=w+' '}lines.push(line);
+  lines.forEach((l,i)=>ctx.fillText(l.trim(),SW()/2,y+i*24));
+  const b=$('stAlt');b.style.display='block';b.textContent=btn;b.onclick=()=>{b.style.display='none';fn()};
+}
+
+// ---------- perimetry map ----------
+let trials=[],ti=0,trialT=0,retest=[];
+function startMap(){
+  const minW=P(0.06*dEst),minH=P(0.08*dEst);
+  const w=Math.max(res.hw,minW)*1.6,h=Math.max(res.vh,minH)*1.55,N=9;
+  res.grid={x0:res.cx-w/2,y0:res.cy-h/2,dx:w/(N-1),dy:h/(N-1),N,seen:[],shown:[]};
+  for(let i=0;i<N;i++){res.grid.seen.push(Array(N).fill(0));res.grid.shown.push(Array(N).fill(0))}
+  trials=[];for(let i=0;i<N;i++)for(let j=0;j<N;j++)trials.push({type:'g',i,j});
+  for(let k=0;k<7;k++)trials.push({type:'center'});for(let k=0;k<6;k++)trials.push({type:'blank'});
+  shuffle(trials);ti=0;res.catchSeen=0;res.catchN=0;res.fp=0;res.blankN=0;res.phase=1;
+  msgStage('Now the mapping. Keep staring at the red cross. Small dots will flash around the blind spot area. Tap the screen whenever you see one, even faintly. Don\'t look for them.','Start mapping',()=>{mode='map';nextTrial()});
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}}
+function trialPos(t){const g=res.grid;if(t.type==='center')return{x:res.cx,y:res.cy};return{x:g.x0+t.i*g.dx,y:g.y0+t.j*g.dy}}
+function nextTrial(){
+  if(mode!=='map')return;
+  if(!landscape()){bg();$('hud').textContent='Turn back to landscape to continue';trialT=setTimeout(nextTrial,500);return}
+  if(ti>=trials.length){
+    if(res.phase===1){ // retest unseen once
+      const g=res.grid;retest=[];for(let i=0;i<g.N;i++)for(let j=0;j<g.N;j++)if(!g.seen[i][j])retest.push({type:'g',i,j,re:1});
+      for(let k=0;k<3;k++)retest.push({type:'blank'});shuffle(retest);trials=retest;ti=0;res.phase=2;
+      if(retest.length>3){nextTrial();return}}
+    finishMap();return}
+  const t=trials[ti],total=trials.length;
+  $('hudTop').textContent=(res.phase===1?'Mapping ':'Double-checking ')+Math.round(ti/total*100)+'%';
+  $('hud').textContent='Tap when you see a dot';
+  bg();cross();let answered=false;
+  onTap=()=>{if(answered)return;answered=true;
+    if(t.type==='g'){res.grid.seen[t.i][t.j]=1}else if(t.type==='center'){res.catchSeen++}else if(t.type==='blank'){res.fp++}};
+  if(t.type!=='blank'){const p=trialPos(t);dot(p.x,p.y,P(0.0045*dEst))}
+  if(t.type==='g')res.grid.shown[t.i][t.j]++;if(t.type==='center')res.catchN++;if(t.type==='blank')res.blankN++;
+  setTimeout(()=>{if(mode==='map'){bg();cross()}},230);
+  trialT=setTimeout(()=>{onTap=null;ti++;trialT=setTimeout(nextTrial,250+Math.random()*450)},1150);
+}
+function finishMap(){
+  stageOff();res.map=true;
+  const g=res.grid,d=dEst;
+  const toDeg=(px)=>Math.atan(MM(px)/d)*DEG;
+  // main blind region = connected component of unseen cells nearest the center (stray misses are ignored)
+  const lab=g.seen.map(r=>r.map(()=>0));let comps=[],id=0;
+  for(let i=0;i<g.N;i++)for(let j=0;j<g.N;j++){if(g.seen[i][j]||lab[i][j])continue;id++;const st=[[i,j]],cells=[];lab[i][j]=id;
+    while(st.length){const [a,b]=st.pop();cells.push([a,b]);for(const [da,db] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=a+da,y=b+db;if(x>=0&&y>=0&&x<g.N&&y<g.N&&!g.seen[x][y]&&!lab[x][y]){lab[x][y]=id;st.push([x,y])}}}
+    const c=(g.N-1)/2,dist=Math.min(...cells.map(([a,b])=>Math.hypot(a-c,b-c)));comps.push({id,cells,score:cells.length/(1+dist)})}
+  comps.sort((a,b)=>b.score-a.score);
+  const main=comps.length?comps[0]:{id:-1,cells:[]};g.main=lab.map(r=>r.map(v=>v===main.id));res.stray=comps.slice(1).reduce((a,c)=>a+c.cells.length,0);
+  let un=main.cells;
+  const cellDeg2=toDeg(g.dx)*toDeg(g.dy);
+  res.areaDeg=un.length*cellDeg2;
+  if(un.length){const is=un.map(u=>u[0]),js=un.map(u=>u[1]);
+    res.wDeg=(Math.max(...is)-Math.min(...is)+1)*toDeg(g.dx);res.hDeg=(Math.max(...js)-Math.min(...js)+1)*toDeg(g.dy)}
+  else{res.wDeg=res.hDeg=0}
+  res.eye=eye;res.d=d;
+  renderResult();
+}
+function renderResult(){
+  show('sResult');
+  const g=res.grid,ok=res.wDeg>0;
+  $('resTag').textContent=(res.eye==='right'?'Right':'Left')+' eye';
+  $('resTitle').textContent=ok?'Here is the hole in your vision.':'No blind spot showed up in the map.';
+  $('rSize').innerHTML=ok?res.wDeg.toFixed(1)+'° × '+res.hDeg.toFixed(1)+'°':'—';
+  $('rArea').innerHTML=ok?res.areaDeg.toFixed(0)+'<span class="small"> sq. degrees</span>':'—';
+  $('rMoons').textContent=ok?(res.wDeg/0.52).toFixed(0):'—';
+  const fl=res.catchN?res.catchSeen/res.catchN:0,fp=res.blankN?res.fp/res.blankN:0;
+  const good=fl<=0.3&&fp<=0.34;
+  $('rRel').innerHTML=(good?'Good':'Shaky')+'<span class="small"> · '+Math.round(fl*100)+'% gaze slips · '+Math.round(fp*100)+'% false taps</span>';
+  if(ok){const at2m=2*Math.tan(res.wDeg/DEG)*100, atArm=Math.tan(res.wDeg/DEG)*60;
+    $('rText').innerHTML='Inferred viewing distance: about <b>'+Math.round(res.d/10)+' cm</b>. At 2 metres, your blind spot is about <b>'+at2m.toFixed(0)+' cm wide</b>'+(at2m>=15?': big enough to make a person\'s head disappear completely if you hold your gaze still and close the other eye. ':'. ')+'Your other eye normally covers the gap, and the rest of the time your brain paints over it.'+(good?'':' <b>Note:</b> the reliability checks suggest your gaze wandered or you tapped by guess, so this map may be blurred or too small. A second run usually goes better.');}
+  else $('rText').textContent='Every dot was seen, which usually means your gaze kept drifting toward the dots (that makes the blind spot move with your eye) or the phone moved. Try again with your elbows braced.';
+  drawMap();
+}
+function drawMap(){
+  const c=$('map'),x=c.getContext('2d'),W=c.width,H=c.height,g=res.grid,d=res.d;
+  x.clearRect(0,0,W,H);
+  const toDeg=px=>Math.atan(MM(px)/d)*DEG;
+  // degree frame: span ±(max of 6, half grid)
+  const half=Math.max(6,toDeg(g.dx*(g.N-1))/2+1.2),sc=Math.min(W,H)/(2*half)*0.92,ox=W/2,oy=H/2;
+  x.strokeStyle='#262b2c';x.lineWidth=1;x.fillStyle='#69716c';x.font='22px ui-monospace,monospace';x.textAlign='center';
+  for(let a=-Math.floor(half);a<=half;a++){x.beginPath();x.moveTo(ox+a*sc,0);x.lineTo(ox+a*sc,H);x.stroke();x.beginPath();x.moveTo(0,oy+a*sc);x.lineTo(W,oy+a*sc);x.stroke();
+    if(a&&a%2===0){x.fillText(a+'°',ox+a*sc,H-10)}}
+  const cdx=toDeg(g.dx)*sc,cdy=toDeg(g.dy)*sc;
+  for(let i=0;i<g.N;i++)for(let j=0;j<g.N;j++){
+    const dxDeg=toDeg(g.x0+i*g.dx-res.cx)*(res.eye==='right'?1:1),dyDeg=toDeg(g.y0+j*g.dy-res.cy);
+    const px=ox+dxDeg*sc,py=oy+dyDeg*sc;
+    if(!g.seen[i][j]){x.fillStyle='#d9f04a';x.globalAlpha=g.main&&g.main[i][j]?.9:.25;x.fillRect(px-cdx/2+1,py-cdy/2+1,cdx-2,cdy-2);x.globalAlpha=1}
+    else{x.fillStyle='#3b423d';x.beginPath();x.arc(px,py,4,0,Math.PI*2);x.fill()}
+  }
+  x.setLineDash([8,7]);x.strokeStyle='#eef0ec';x.lineWidth=2;x.beginPath();x.ellipse(ox,oy,2.75*sc,3.75*sc,0,0,Math.PI*2);x.stroke();x.setLineDash([]);
+  // direction to fixation
+  x.fillStyle='#ff4d3d';x.textAlign=res.eye==='right'?'left':'right';x.font='22px system-ui';
+  x.fillText(res.eye==='right'?'← toward where you looked (15.5°)':'toward where you looked (15.5°) →',res.eye==='right'?12:W-12,30);
+}
+
+// ---------- demos ----------
+let pat='stripes';
+$('goDemo').onclick=()=>{eye=res.eye;stageOn();mode='demo';$('demoBar').style.display='flex';drawDemo();
+  $('hud').textContent='Close your '+(res.eye==='right'?'left':'right')+' eye, hold the same distance, stare at the cross. The red disc should vanish into the pattern.'; $('hudTop').textContent='';onTap=null};
+$('demoBar').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('demoBar').querySelectorAll('button').forEach(z=>z.classList.remove('on'));b.classList.add('on');pat=b.dataset.p;drawDemo()});
+addEventListener('resize',()=>{if(mode==='demo')setTimeout(drawDemo,60)});
+function drawDemo(){
+  const W=SW(),H=SH(),r=Math.max(P(1.5),Math.min(res.hw||P(15),res.vh||P(20))*0.33),cx=res.cx,cy=res.cy;
+  bg('#1d1d1d');
+  ctx.save();
+  if(pat==='stripes'){ctx.fillStyle='#e8e8e8';const s=P(2.2);for(let x=-H;x<W+H;x+=s*2){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+s,0);ctx.lineTo(x+s+H*0.5,H);ctx.lineTo(x+H*0.5,H);ctx.fill()}}
+  if(pat==='grid'){ctx.strokeStyle='#d9f04a';ctx.lineWidth=1.6;const s=P(4);for(let x=0;x<W;x+=s){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=s){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}}
+  if(pat==='noise'){const s=Math.max(2,P(0.8));for(let x=0;x<W;x+=s)for(let y=0;y<H;y+=s){const v=Math.random()*255|0;ctx.fillStyle='rgb('+v+','+v+','+v+')';ctx.fillRect(x,y,s,s)}}
+  if(pat==='text'){ctx.fillStyle='#bdbdbd';ctx.font=P(3.4)+'px Georgia,serif';const t='the brain does not see a hole it sees what should be there ';let y=P(5);while(y<H){let line='';while(ctx.measureText(line).width<W)line+=t;ctx.fillText(line,-(y*7)%200,y);y+=P(4.6)}}
+  if(pat==='line'){ctx.fillStyle='#1d1d1d';ctx.fillRect(0,0,W,H);ctx.strokeStyle='#e8e8e8';ctx.lineWidth=P(1.2);
+    ctx.beginPath();ctx.moveTo(dir()>0?fix().x+P(8):0,cy);ctx.lineTo(cx-dir()*r*1.4,cy);ctx.moveTo(cx+dir()*r*1.4,cy);ctx.lineTo(dir()>0?W:fix().x-P(8),cy);ctx.stroke();
+    ctx.restore();cross();$('hud').textContent='The line has a gap in it. Stare at the cross with one eye: does the gap close?';return}
+  ctx.restore();
+  ctx.fillStyle='#ff2d1f';ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#1d1d1d';ctx.fillRect(fix().x-P(5),fix().y-P(5),P(10),P(10));cross();
+  $('hud').textContent='Stare at the cross, other eye closed. The red disc sits in your blind spot. What do you see there instead?';
+}
+$('again').onclick=()=>{res.map=false;setup()};
+}
+</script>
+</body>
+</html>

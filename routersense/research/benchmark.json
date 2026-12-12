@@ -1,0 +1,313 @@
+{
+  "train": {
+    "files": 26,
+    "sessions": 13,
+    "samples": 76074,
+    "windows": 379,
+    "labels": {
+      "empty": 144,
+      "static": 120,
+      "moving": 115
+    },
+    "counts": {
+      "tn": 262,
+      "fp": 1,
+      "fn": 2,
+      "tp": 113,
+      "abstain_quiet": 1,
+      "abstain_move": 0
+    },
+    "accuracy_with_abstentions_as_errors": 0.9894459102902374,
+    "balanced_accuracy_with_abstentions_as_errors": 0.9875164690382081,
+    "movement_recall": 0.9826086956521739,
+    "quiet_recall": 0.9924242424242424,
+    "coverage": 0.9973614775725593,
+    "per_recording": {
+      "empty_01_RX1": {
+        "tn": 15
+      },
+      "empty_01_RX2": {
+        "tn": 14
+      },
+      "empty_03_RX1": {
+        "tn": 14
+      },
+      "empty_03_RX2": {
+        "tn": 14
+      },
+      "empty_05_RX1": {
+        "tn": 14
+      },
+      "empty_05_RX2": {
+        "tn": 15
+      },
+      "empty_06_RX1": {
+        "tn": 15
+      },
+      "empty_06_RX2": {
+        "tn": 15
+      },
+      "empty_08_RX1": {
+        "tn": 14
+      },
+      "empty_08_RX2": {
+        "tn": 14
+      },
+      "S01_stand_center_RX1": {
+        "tn": 15
+      },
+      "S01_stand_center_RX2": {
+        "tn": 14,
+        "fp": 1
+      },
+      "S01_sit_center_RX1": {
+        "tn": 15
+      },
+      "S01_sit_center_RX2": {
+        "tn": 15
+      },
+      "S01_stand_left_RX1": {
+        "tn": 15
+      },
+      "S01_stand_left_RX2": {
+        "tn": 14,
+        "abstain_quiet": 1
+      },
+      "S01_stand_right_RX1": {
+        "tn": 15
+      },
+      "S01_stand_right_RX2": {
+        "tn": 15
+      },
+      "S01_normal_walk_RX1": {
+        "fn": 2,
+        "tp": 13
+      },
+      "S01_normal_walk_RX2": {
+        "tp": 15
+      },
+      "S01_slow_walk_RX1": {
+        "tp": 14
+      },
+      "S01_slow_walk_RX2": {
+        "tp": 15
+      },
+      "S01_walk_left_right_RX1": {
+        "tp": 14
+      },
+      "S01_walk_left_right_RX2": {
+        "tp": 14
+      },
+      "S01_walk_tx_rx_RX1": {
+        "tp": 14
+      },
+      "S01_walk_tx_rx_RX2": {
+        "tp": 14
+      }
+    },
+    "single_feature_baseline": {
+      "log1p_sd_threshold": 0.696222925,
+      "correct": 376,
+      "windows": 379,
+      "accuracy": 0.9920844327176781,
+      "balanced_accuracy": 0.9918642951251647
+    }
+  },
+  "val": {
+    "files": 20,
+    "sessions": 10,
+    "samples": 57998,
+    "windows": 293,
+    "labels": {
+      "empty": 57,
+      "static": 118,
+      "moving": 118
+    },
+    "counts": {
+      "tn": 175,
+      "fp": 0,
+      "fn": 3,
+      "tp": 113,
+      "abstain_quiet": 0,
+      "abstain_move": 2
+    },
+    "accuracy_with_abstentions_as_errors": 0.9829351535836177,
+    "balanced_accuracy_with_abstentions_as_errors": 0.978813559322034,
+    "movement_recall": 0.9576271186440678,
+    "quiet_recall": 1.0,
+    "coverage": 0.9931740614334471,
+    "per_recording": {
+      "empty_02_RX1": {
+        "tn": 14
+      },
+      "empty_02_RX2": {
+        "tn": 14
+      },
+      "empty_07_RX1": {
+        "tn": 15
+      },
+      "empty_07_RX2": {
+        "tn": 14
+      },
+      "S02_stand_center_RX1": {
+        "tn": 14
+      },
+      "S02_stand_center_RX2": {
+        "tn": 14
+      },
+      "S02_sit_center_RX1": {
+        "tn": 15
+      },
+      "S02_sit_center_RX2": {
+        "tn": 15
+      },
+      "S02_stand_left_RX1": {
+        "tn": 15
+      },
+      "S02_stand_left_RX2": {
+        "tn": 15
+      },
+      "S02_stand_right_RX1": {
+        "tn": 15
+      },
+      "S02_stand_right_RX2": {
+        "tn": 15
+      },
+      "S02_normal_walk_RX1": {
+        "fn": 3,
+        "tp": 12
+      },
+      "S02_normal_walk_RX2": {
+        "tp": 14,
+        "abstain_move": 1
+      },
+      "S02_slow_walk_RX1": {
+        "abstain_move": 1,
+        "tp": 14
+      },
+      "S02_slow_walk_RX2": {
+        "tp": 15
+      },
+      "S02_walk_left_right_RX1": {
+        "tp": 15
+      },
+      "S02_walk_left_right_RX2": {
+        "tp": 15
+      },
+      "S02_walk_tx_rx_RX1": {
+        "tp": 14
+      },
+      "S02_walk_tx_rx_RX2": {
+        "tp": 14
+      }
+    },
+    "single_feature_baseline": {
+      "log1p_sd_threshold": 0.696222925,
+      "correct": 290,
+      "windows": 293,
+      "accuracy": 0.9897610921501706,
+      "balanced_accuracy": 0.9872881355932204
+    }
+  },
+  "test": {
+    "files": 20,
+    "sessions": 10,
+    "samples": 58091,
+    "windows": 291,
+    "labels": {
+      "empty": 56,
+      "static": 119,
+      "moving": 116
+    },
+    "counts": {
+      "tn": 167,
+      "fp": 2,
+      "fn": 1,
+      "tp": 113,
+      "abstain_quiet": 6,
+      "abstain_move": 2
+    },
+    "accuracy_with_abstentions_as_errors": 0.9621993127147767,
+    "balanced_accuracy_with_abstentions_as_errors": 0.9642118226600985,
+    "movement_recall": 0.9741379310344828,
+    "quiet_recall": 0.9542857142857143,
+    "coverage": 0.9725085910652921,
+    "per_recording": {
+      "empty_04_RX1": {
+        "tn": 14
+      },
+      "empty_04_RX2": {
+        "tn": 14
+      },
+      "empty_09_RX1": {
+        "tn": 14
+      },
+      "empty_09_RX2": {
+        "tn": 14
+      },
+      "S03_stand_center_RX1": {
+        "tn": 13,
+        "abstain_quiet": 2
+      },
+      "S03_stand_center_RX2": {
+        "tn": 10,
+        "abstain_quiet": 3,
+        "fp": 1
+      },
+      "S03_sit_center_RX1": {
+        "tn": 15
+      },
+      "S03_sit_center_RX2": {
+        "tn": 15
+      },
+      "S03_stand_left_RX1": {
+        "tn": 15
+      },
+      "S03_stand_left_RX2": {
+        "tn": 15
+      },
+      "S03_stand_right_RX1": {
+        "tn": 15
+      },
+      "S03_stand_right_RX2": {
+        "abstain_quiet": 1,
+        "tn": 13,
+        "fp": 1
+      },
+      "S03_normal_walk_RX1": {
+        "tp": 14,
+        "fn": 1
+      },
+      "S03_normal_walk_RX2": {
+        "tp": 14,
+        "abstain_move": 1
+      },
+      "S03_slow_walk_RX1": {
+        "tp": 14
+      },
+      "S03_slow_walk_RX2": {
+        "tp": 14
+      },
+      "S03_walk_left_right_RX1": {
+        "tp": 15
+      },
+      "S03_walk_left_right_RX2": {
+        "tp": 15
+      },
+      "S03_walk_tx_rx_RX1": {
+        "tp": 14
+      },
+      "S03_walk_tx_rx_RX2": {
+        "tp": 13,
+        "abstain_move": 1
+      }
+    },
+    "single_feature_baseline": {
+      "log1p_sd_threshold": 0.696222925,
+      "correct": 277,
+      "windows": 291,
+      "accuracy": 0.9518900343642611,
+      "balanced_accuracy": 0.9585467980295567
+    }
+  }
+}

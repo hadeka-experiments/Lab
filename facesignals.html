@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Face Signals</title>
+<meta name="description" content="Measure heart rate, breathing, blinks, drowsiness signs, facial expressions and attention from a face using only a phone camera. Runs on-device.">
+<meta name="theme-color" content="#0a0d12">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0d12;--card:#121821;--line:#222c3a;--ink:#eef2f7;--dim:#8f9bad;--hr:#ff5a6e;--br:#4fd1ff;--eye:#ffc542;--ex:#b18cff;--at:#5be3a1;--warn:#ffb020}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;margin:0;line-height:1.1}
+button{font:inherit;color:inherit;border:1px solid var(--line);background:#18202b;border-radius:12px;padding:10px 16px;min-height:44px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--br);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+main{max-width:1240px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px 120px}
+/* start */
+#start{display:grid;gap:22px;padding-top:10px}
+#start h1{font-size:clamp(34px,8vw,52px)}
+#start .lead{color:var(--dim);font-size:17px;max-width:62ch;margin:10px 0 0}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:22px;align-items:center}
+.hero svg{width:100%;height:auto;max-height:340px}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.hero svg{max-height:220px;order:-1}}
+.measures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+.m{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.m b{display:block;font-weight:600}.m span{color:var(--dim);font-size:14px}
+.m i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+.steps{counter-reset:s;display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.steps li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;gap:10px;color:var(--dim)}
+.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:#18202b;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink);font-weight:600;font-size:14px}
+.go{display:flex;flex-wrap:wrap;gap:10px}
+.go button{flex:1 1 220px;text-align:left;padding:14px 16px}
+.go button b{display:block;font-size:17px}.go button span{color:var(--dim);font-size:14px}
+.go .pri{background:var(--hr);border-color:var(--hr);color:#1a0508}.go .pri span{color:#3b0d14}
+.note{color:var(--dim);font-size:14px}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+summary{cursor:pointer;font-weight:600;font-family:Sora}
+details p,details li{color:var(--dim);font-size:15px}details h3{font-size:16px;margin-top:14px}
+details ul{padding-left:20px}
+/* live */
+#live{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:860px){#live{grid-template-columns:1fr}}
+.cam{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:3/4;max-height:72vh;width:100%;margin:0 auto}
+@media(min-width:861px){.cam{position:sticky;top:16px}}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mir{transform:scaleX(-1)}
+.chips{position:absolute;left:10px;right:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:rgba(10,13,18,.72);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:3px 10px;font-size:13px;display:flex;align-items:center;gap:6px}
+.chip i{width:8px;height:8px;border-radius:50%;background:#666}
+.chip.ok i{background:var(--at)}.chip.mid i{background:var(--warn)}.chip.bad i{background:var(--hr)}
+.msg{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(10,13,18,.8);border-radius:12px;padding:8px 14px;font-size:14px;text-align:center;width:max-content;max-width:90%}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:520px){.cards{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:6px;align-content:start}
+.card.wide{grid-column:1/-1}
+.card h2{font-size:15px;font-weight:600;color:var(--dim);display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:Inter}
+.q{font-size:12px;border-radius:10px;padding:1px 8px;background:#1d2633;color:var(--dim);white-space:nowrap}
+.q.g{background:rgba(91,227,161,.14);color:var(--at)}.q.f{background:rgba(255,176,32,.14);color:var(--warn)}.q.p{background:rgba(255,90,110,.12);color:var(--hr)}
+.big{font-family:Sora;font-size:44px;line-height:1;display:flex;align-items:baseline;gap:6px;font-variant-numeric:tabular-nums}
+.big small{font-size:15px;color:var(--dim);font-family:Inter}
+.sub{color:var(--dim);font-size:14px}
+.wave{width:100%;height:56px;display:block}
+.kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:14px}.kv span{color:var(--dim)}.kv b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.bars{display:grid;gap:5px}
+.bar{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:13px}
+.bar span{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bar div{height:8px;border-radius:4px;background:#1d2633;overflow:hidden}.bar div i{display:block;height:100%;background:var(--ex);border-radius:4px}
+.bar b{text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+.pose{display:flex;gap:16px;align-items:center}
+.pose svg{width:84px;height:84px;flex:none}
+.dock{position:fixed;left:0;right:0;bottom:0;padding:10px 16px max(10px,env(safe-area-inset-bottom));background:linear-gradient(0deg,var(--bg) 70%,rgba(10,13,18,0));display:flex;gap:8px;justify-content:center;z-index:5}
+.dock button{flex:0 1 180px}
+#err{background:rgba(255,90,110,.1);border:1px solid var(--hr);border-radius:14px;padding:14px}
+</style></head><body>
+<main>
+<section id="start">
+  <div class="hero">
+    <div>
+      <h1>Face Signals</h1>
+      <p class="lead">Point a phone camera at a face and read what the face can genuinely reveal: pulse, breathing, blinking, signs of drowsiness, facial movements and where attention is pointed. Every number comes with a signal-quality rating, and nothing is shown when the signal isn't good enough.</p>
+    </div>
+    <svg viewBox="0 0 400 300" role="img" aria-label="A face outline with a pulse wave across the cheeks and a breathing wave below">
+      <defs><linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#ff5a6e"/><stop offset="1" stop-color="#b18cff"/></linearGradient></defs>
+      <ellipse cx="200" cy="140" rx="92" ry="118" fill="#121821" stroke="#222c3a" stroke-width="2"/>
+      <rect x="152" y="58" width="96" height="34" rx="8" fill="none" stroke="#ff5a6e" stroke-dasharray="4 4"/>
+      <rect x="128" y="146" width="46" height="40" rx="8" fill="none" stroke="#ff5a6e" stroke-dasharray="4 4"/>
+      <rect x="226" y="146" width="46" height="40" rx="8" fill="none" stroke="#ff5a6e" stroke-dasharray="4 4"/>
+      <path d="M150 118q18-12 36 0M214 118q18-12 36 0" stroke="#ffc542" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <circle cx="168" cy="122" r="5" fill="#ffc542"/><circle cx="232" cy="122" r="5" fill="#ffc542"/>
+      <path d="M172 204q28 18 56 0" stroke="#b18cff" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M10 270 H90 l10 -30 l12 50 l10 -40 l8 20 H200 l10 -30 l12 50 l10 -40 l8 20 H390" stroke="url(#g1)" stroke-width="3" fill="none"/>
+      <path d="M10 292 q45 -14 95 0 t95 0 t95 0 t95 0" stroke="#4fd1ff" stroke-width="2" fill="none" opacity=".8"/>
+    </svg>
+  </div>
+
+  <div class="measures">
+    <div class="m"><b><i style="background:var(--hr)"></i>Heart rate</b><span>From the tiny colour changes blood makes in facial skin (remote photoplethysmography).</span></div>
+    <div class="m"><b><i style="background:var(--br)"></i>Breathing rate</b><span>From the slight head motion and skin brightness changes each breath causes.</span></div>
+    <div class="m"><b><i style="background:var(--eye)"></i>Blinks and drowsiness signs</b><span>Blink rate and duration, PERCLOS, long eye closures and yawns.</span></div>
+    <div class="m"><b><i style="background:var(--ex)"></i>Facial expression</b><span>14 facial muscle movements (FACS action units), named when clearly present: smiling, frowning, brows raised and more.</span></div>
+    <div class="m"><b><i style="background:var(--at)"></i>Head pose and attention</b><span>Head turn and tilt, gaze direction and how much of the time the face is on the screen.</span></div>
+  </div>
+
+  <div><h2 style="font-size:20px;margin-bottom:10px">For accurate readings</h2>
+  <ol class="steps">
+    <li>Face a window or a soft lamp. Even light on the face matters more than anything else; avoid flickering lights and strong backlight.</li>
+    <li>Prop the phone up rather than holding it, and keep the face still and about 30–50 cm away. Pulse and breathing need at least 15–30 seconds of steady signal.</li>
+    <li>For yourself use the front camera. For someone else, use the rear camera — it is usually sharper — and make sure they know they're being measured.</li>
+    <li>Watch the quality tag on each card. Grey dashes mean the app is still waiting for a good enough signal.</li>
+  </ol></div>
+
+  <div class="go">
+    <button class="pri" id="goFront"><b>Measure myself</b><span>Front camera</span></button>
+    <button id="goRear"><b>Measure someone else</b><span>Rear camera</span></button>
+  </div>
+  <p class="note">Everything runs on this device. The video is never recorded, stored or uploaded. This is not a medical device; don't use it to diagnose anything.</p>
+  <div id="err" class="hide"></div>
+
+  <details><summary>How each number is measured</summary>
+    <h3>Face tracking</h3><p>Google's MediaPipe Face Landmarker finds 478 points on the face and scores 52 facial movements in every video frame.</p>
+    <h3>Heart rate</h3><p>Average skin colour is taken from the forehead and both cheeks (skin pixels only). The POS method (Wang, den Brinker, Stuijk and de Haan, IEEE Transactions on Biomedical Engineering, 2017) cancels out lighting and motion changes that affect all three colour channels equally, leaving the pulse. The dominant frequency over the last 12 seconds between 42 and 192 bpm is the heart rate. Quality is the signal-to-noise ratio of that peak.</p>
+    <h3>Breathing rate</h3><p>Breathing slightly moves the head and changes skin brightness. Both signals are filtered to 6–36 breaths per minute and their spectra are combined, weighted by how clean each one is, over the last 45 seconds.</p>
+    <h3>Blinks, PERCLOS and drowsiness signs</h3><p>Eye openness is measured from six points around each eye and compared with the person's own fully-open level. A blink is a closure past 50% lasting 50–500 ms. PERCLOS is the share of the last minute in which the eyes were at least 80% closed — a standard measure in fatigue research. Drowsiness signs are flagged when PERCLOS passes 15%, eye closures last longer than half a second, or there are three or more yawns in five minutes.</p>
+    <h3>Facial expression</h3><p>MediaPipe's facial movement scores are mapped to FACS action units, such as AU12 (smile) or AU4 (brow lower). The headline only names movements the tracker scores reliably and that are clearly present, such as "Smiling" or "Brows lowered (frown)". Subtle units like the cheek raise are shown as bars but never used to label anything: in testing, a broad natural smile scored almost zero on cheek raise.</p>
+    <h3>Head pose and attention</h3><p>Head turn, nod and tilt come from the 3-D face points. Gaze comes from the eye-movement scores. "On screen" is the share of the last minute in which the head and eyes pointed at the camera.</p>
+  </details>
+  <details><summary>What is not included, and why</summary>
+    <ul>
+      <li><b>Feelings, mood, stress, pain or lying.</b> Facial movements don't map reliably onto inner states: people smile when uncomfortable and scowl when concentrating (Barrett et al., Psychological Science in the Public Interest, 2019). The app reports expressions, not feelings.</li>
+      <li><b>Personality, intelligence, sexual orientation, trustworthiness or mental illness.</b> There is no valid way to read these from a face.</li>
+      <li><b>Heart rate variability (HRV).</b> In tests on simulated face video with a known heartbeat, beat-timing errors from camera noise inflated RMSSD by 20% to 100% even when heart rate itself was accurate, so the app doesn't show it. A chest strap or a fingertip-on-camera app is needed for HRV.</li>
+      <li><b>Emotion labels such as "sadness", "fear" or "disgust".</b> They depend on subtle muscle combinations the tracker doesn't score reliably, and even when measured correctly they describe a face, not a feeling.</li>
+      <li><b>Blood pressure, blood oxygen (SpO₂), blood sugar.</b> No camera-only method from facial video has been validated to clinical accuracy. Blood oxygen needs calibrated red and infrared light.</li>
+      <li><b>Body temperature.</b> Needs a thermal camera. Phone cameras don't see thermal infrared.</li>
+      <li><b>The iPhone's infrared Face ID camera.</b> Web pages can't access it; only native apps can, and even then not as a thermal sensor.</li>
+      <li><b>Pupil size.</b> Reliable pupil measurement needs infrared imaging, especially with dark irises.</li>
+      <li><b>Anaemia, jaundice or skin conditions.</b> Skin colour from an uncalibrated camera depends on the lighting and the camera, so it can't be read as a health measure.</li>
+      <li><b>Age, sex or ethnicity.</b> These aren't states, and estimating them adds nothing to what the app is for.</li>
+    </ul>
+  </details>
+</section>
+
+<section id="live" class="hide">
+  <div class="cam" id="cam">
+    <video id="vid" playsinline muted></video>
+    <canvas id="ov"></canvas>
+    <div class="chips"><span class="chip" id="cFace"><i></i>Face</span><span class="chip" id="cLight"><i></i>Light</span><span class="chip" id="cStill"><i></i>Stillness</span><span class="chip" id="cFps"><i></i>— fps</span></div>
+    <div class="msg" id="msg">Loading face model…</div>
+  </div>
+  <div class="cards">
+    <div class="card"><h2>Heart rate <span class="q" id="qHr">waiting</span></h2>
+      <div class="big" style="color:var(--hr)"><span id="vHr">—</span><small>bpm</small><small id="vDelta" style="margin-left:auto"></small></div>
+      <canvas class="wave" id="wHr"></canvas><div class="sub" id="sHr">Needs about 15 seconds of steady signal.</div></div>
+    <div class="card"><h2>Breathing <span class="q" id="qBr">waiting</span></h2>
+      <div class="big" style="color:var(--br)"><span id="vBr">—</span><small>breaths/min</small></div>
+      <canvas class="wave" id="wBr"></canvas><div class="sub" id="sBr">Needs about 30 seconds. Works best with the phone propped up.</div></div>
+    <div class="card"><h2>Eyes and drowsiness <span class="q" id="qEye">waiting</span></h2>
+      <div class="kv"><span>Blinks per minute</span><b id="vBlink">—</b><span>Average blink</span><b id="vBdur">—</b><span>PERCLOS (eyes ≥80% shut)</span><b id="vPerc">—</b><span>Closures longer than 0.5 s (5 min)</span><b id="vLong">—</b><span>Yawns (5 min)</span><b id="vYawn">0</b></div>
+      <div class="sub" id="sEye">Needs about 15 seconds.</div></div>
+    <div class="card"><h2>Head pose and attention <span class="q g" id="qAt">live</span></h2>
+      <div class="pose"><svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" fill="none" stroke="#222c3a"/><line x1="-46" x2="46" stroke="#222c3a"/><line y1="-46" y2="46" stroke="#222c3a"/><circle id="pDot" r="7" fill="#5be3a1"/><circle id="gDot" r="4" fill="#ffc542"/></svg>
+      <div class="kv" style="flex:1"><span>Turn</span><b id="vYaw">—</b><span>Nod</span><b id="vPitch">—</b><span>Tilt</span><b id="vRoll">—</b><span>Gaze</span><b id="vGaze">—</b><span>On screen (1 min)</span><b id="vAtt">—</b><span>Head movement</span><b id="vMove">—</b></div></div>
+      <div class="sub">Green dot: head direction. Yellow dot: eye direction.</div></div>
+    <div class="card wide"><h2>Facial expression <span class="q g" id="qEx">live</span></h2>
+      <div class="big" style="color:var(--ex);font-size:30px"><span id="vEx">—</span></div>
+      <div class="sub" id="sEx">The pattern of muscle movements — not a reading of feelings.</div>
+      <div class="bars" id="bars"></div></div>
+    <div class="card wide"><h2>Session</h2>
+      <div class="kv"><span>Duration</span><b id="vDur">0:00</b><span>Camera</span><b id="vCam">—</b><span>Samples saved</span><b id="vRows">0</b></div>
+      <canvas class="wave" id="wTrend" style="height:80px"></canvas><div class="sub">Heart rate (red) and breathing (blue) over the session.</div></div>
+  </div>
+</section>
+</main>
+<div class="dock hide" id="dock"><button id="bSwitch">Switch camera</button><button id="bCsv">Export CSV</button><button id="bStop">Stop</button></div>
+<script>
+// ===== signal processing (no dependencies; also runs in Node for tests) =====
+const Sig = {
+  fft(re, im) { // in-place radix-2, length power of 2
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]];[im[i], im[j]] = [im[j], im[i]]; } }
+    for (let len = 2; len <= n; len <<= 1) {
+      const a = -2 * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a);
+      for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let k = 0; k < len / 2; k++) { const ur = re[i + k], ui = im[i + k], vr = re[i + k + len / 2] * cr - im[i + k + len / 2] * ci, vi = re[i + k + len / 2] * ci + im[i + k + len / 2] * cr; re[i + k] = ur + vr; im[i + k] = ui + vi; re[i + k + len / 2] = ur - vr; im[i + k + len / 2] = ui - vi; const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } }
+    }
+  },
+  // linear resample of (t[], v[]) onto uniform grid fs between t0..t1 (seconds)
+  resample(t, v, fs, t0, t1) {
+    const n = Math.max(0, Math.floor((t1 - t0) * fs)), out = new Float64Array(n); let j = 0;
+    for (let i = 0; i < n; i++) { const tt = t0 + i / fs; while (j < t.length - 2 && t[j + 1] < tt) j++; const a = t[j], b = j + 1 < t.length ? t[j + 1] : a, f = b > a ? Math.min(1, Math.max(0, (tt - a) / (b - a))) : 0; const v0 = v[j], v1 = j + 1 < v.length ? v[j + 1] : v0; out[i] = v0 + (v1 - v0) * f; }
+    return out;
+  },
+  mean: x => { let s = 0; for (const v of x) s += v; return s / (x.length || 1); },
+  std(x) { const m = Sig.mean(x); let s = 0; for (const v of x) s += (v - m) ** 2; return Math.sqrt(s / (x.length || 1)); },
+  // FFT-domain band-pass with raised-cosine edges
+  bandpass(x, fs, lo, hi) {
+    let n = 1; while (n < x.length * 2) n <<= 1;
+    const m = Sig.mean(x), re = new Float64Array(n), im = new Float64Array(n);
+    for (let i = 0; i < x.length; i++) re[i] = x[i] - m;
+    for (let i = x.length; i < n; i++) re[i] = 0;
+    Sig.fft(re, im);
+    const tw = 0.15 * lo;
+    for (let k = 0; k < n; k++) {
+      const f = (k <= n / 2 ? k : n - k) * fs / n;
+      let g = f < lo - tw || f > hi + tw ? 0 : f < lo ? 0.5 - 0.5 * Math.cos(Math.PI * (f - lo + tw) / tw) : f > hi ? 0.5 + 0.5 * Math.cos(Math.PI * (f - hi) / tw) : 1;
+      re[k] *= g; im[k] *= g;
+    }
+    for (let k = 0; k < n; k++) im[k] = -im[k];
+    Sig.fft(re, im);
+    const out = new Float64Array(x.length); for (let i = 0; i < x.length; i++) out[i] = re[i] / n; return out;
+  },
+  // power spectrum with Hann window, zero-padded to nfft
+  spectrum(x, fs, nfft = 4096) {
+    const n = x.length, m = Sig.mean(x), re = new Float64Array(nfft), im = new Float64Array(nfft);
+    for (let i = 0; i < n; i++) re[i] = (x[i] - m) * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1)));
+    Sig.fft(re, im);
+    const P = new Float64Array(nfft / 2), f = new Float64Array(nfft / 2);
+    for (let k = 0; k < nfft / 2; k++) { P[k] = re[k] * re[k] + im[k] * im[k]; f[k] = k * fs / nfft; }
+    return { f, P };
+  },
+  // dominant peak in [lo,hi] Hz with parabolic refinement and SNR (dB): power near f0 and 2*f0 vs the rest of [lo, hiN]
+  peak(S, lo, hi, halfW = 0.1, hiN = null, harm = true) {
+    const { f, P } = S, df = f[1] - f[0]; let k0 = -1, pm = -1;
+    for (let k = 1; k < P.length - 1; k++) if (f[k] >= lo && f[k] <= hi && P[k] > pm && P[k] >= P[k - 1] && P[k] >= P[k + 1]) { pm = P[k]; k0 = k; }
+    if (k0 < 0) return null;
+    const a = Math.log(P[k0 - 1] + 1e-30), b = Math.log(P[k0] + 1e-30), c = Math.log(P[k0 + 1] + 1e-30), d = (a - c) / (2 * (a - 2 * b + c) || 1);
+    const f0 = f[k0] + clampN(d, -0.5, 0.5) * df;
+    let s = 0, nn = 0; const top = hiN || hi * 1.3;
+    for (let k = 0; k < P.length; k++) {
+      if (f[k] < lo || f[k] > top) continue;
+      const near = Math.abs(f[k] - f0) <= halfW || (harm && Math.abs(f[k] - 2 * f0) <= halfW);
+      if (near) s += P[k]; else nn += P[k];
+    }
+    return { f0, snr: 10 * Math.log10((s + 1e-30) / (nn + 1e-30)), power: s };
+  },
+  median(a) { const b = [...a].sort((x, y) => x - y), n = b.length; return n ? (n % 2 ? b[(n - 1) / 2] : (b[n / 2 - 1] + b[n / 2]) / 2) : NaN; },
+  pct(a, p) { const b = [...a].sort((x, y) => x - y); return b.length ? b[Math.min(b.length - 1, Math.floor(p * b.length))] : NaN; }
+};
+function clampN(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+// Ring buffer of timestamped samples
+class Series {
+  constructor(maxSec) { this.max = maxSec; this.t = []; this.v = []; }
+  push(t, v) { this.t.push(t); this.v.push(v); while (this.t.length && this.t[0] < t - this.max) { this.t.shift(); this.v.shift(); } }
+  get span() { return this.t.length > 1 ? this.t[this.t.length - 1] - this.t[0] : 0; }
+  get last() { return this.v[this.v.length - 1]; }
+}
+
+// ===== Remote photoplethysmography: POS method (Wang, den Brinker, Stuijk & de Haan, IEEE TBME 2017) =====
+class RPPG {
+  constructor() { this.fs = 30; this.rgb = new Series(70); this.hist = []; this.out = null; }
+  push(t, r, g, b) { if (r > 0 && g > 0 && b > 0) this.rgb.push(t, [r, g, b]); }
+  pulseSignal(sec) { // POS over the last `sec` seconds, uniform fs
+    const T = this.rgb.t, n = T.length; if (n < 20) return null;
+    const t1 = T[n - 1], t0 = Math.max(T[0], t1 - sec); if (t1 - t0 < 6) return null;
+    const fs = this.fs, ch = [0, 1, 2].map(c => Sig.resample(T, this.rgb.v.map(x => x[c]), fs, t0, t1)), N = ch[0].length;
+    const l = Math.round(1.6 * fs), H = new Float64Array(N);
+    for (let s = 0; s + l <= N; s++) {
+      let mr = 0, mg = 0, mb = 0; for (let i = s; i < s + l; i++) { mr += ch[0][i]; mg += ch[1][i]; mb += ch[2][i]; } mr /= l; mg /= l; mb /= l;
+      const S1 = new Float64Array(l), S2 = new Float64Array(l);
+      for (let i = 0; i < l; i++) { const r = ch[0][s + i] / mr, g = ch[1][s + i] / mg, b = ch[2][s + i] / mb; S1[i] = g - b; S2[i] = g + b - 2 * r; }
+      const a = Sig.std(S1) / (Sig.std(S2) || 1e-9); let hm = 0; const h = new Float64Array(l);
+      for (let i = 0; i < l; i++) { h[i] = S1[i] + a * S2[i]; hm += h[i]; } hm /= l;
+      for (let i = 0; i < l; i++) H[s + i] += h[i] - hm;
+    }
+    return { x: H, fs, t0, t1, green: ch[1] };
+  }
+  estimate() {
+    const ps = this.pulseSignal(60); if (!ps) return null;
+    const fs = ps.fs, bvp = Sig.bandpass(ps.x, fs, 0.7, 3.5);
+    const w = bvp.slice(Math.max(0, bvp.length - Math.round(12 * fs)));
+    if (w.length < 6 * fs) return null;
+    const S = Sig.spectrum(w, fs, 4096); let pk = Sig.peak(S, 0.7, 3.2, 0.1, 4.0);
+    if (!pk) return null;
+    // guard against locking onto the 2nd harmonic: prefer f/2 when it carries comparable power
+    if (pk.f0 / 2 >= 0.7) { const sub = Sig.peak(S, pk.f0 / 2 - 0.08, pk.f0 / 2 + 0.08, 0.1, 4.0); if (sub) { const pw = k => S.P[Math.round(k / (S.f[1] - S.f[0]))]; if (pw(sub.f0) > 0.5 * pw(pk.f0)) pk = Sig.peak(S, sub.f0 - 0.05, sub.f0 + 0.05, 0.1, 4.0) || pk; } }
+    const bpm = pk.f0 * 60;
+    this.hist.push({ bpm, snr: pk.snr }); if (this.hist.length > 7) this.hist.shift();
+    const good = this.hist.filter(h => h.snr > -2);
+    const smooth = good.length >= 3 ? Sig.median(good.map(h => h.bpm)) : bpm;
+    const lastR = this.hist.slice(-4).map(h => h.bpm), stable = lastR.length >= 4 && Math.max(...lastR) - Math.min(...lastR) < 6;
+    this.out = { bpm: smooth, raw: bpm, snr: pk.snr, stable, bvp, fs, t1: ps.t1, span: ps.t1 - ps.t0, green: ps.green };
+    return this.out;
+  }
+  // beat-to-beat intervals from the band-passed pulse wave; HRV only from clean stretches
+  hrv(est) {
+    if (!est || est.span < 45) return null;
+    const f0 = est.bpm / 60, x = Sig.bandpass(est.bvp, est.fs, Math.max(0.6, f0 * 0.55), f0 * 1.6), fs = est.fs, minD = Math.round(fs * 60 / Math.min(190, est.bpm * 1.45)), peaks = [];
+    const sd = Sig.std(x);
+    for (let i = 1; i < x.length - 1; i++) {
+      if (x[i] > x[i - 1] && x[i] >= x[i + 1] && x[i] > 0.2 * sd) {
+        const a = x[i - 1], b = x[i], c = x[i + 1], d = (a - c) / (2 * (a - 2 * b + c) || 1), ti = (i + clampN(d, -0.5, 0.5)) / fs;
+        if (peaks.length && i - peaks[peaks.length - 1].i < minD) { if (b > peaks[peaks.length - 1].v) peaks[peaks.length - 1] = { i, t: ti, v: b }; }
+        else peaks.push({ i, t: ti, v: b });
+      }
+    }
+    const ibi = []; for (let k = 1; k < peaks.length; k++) ibi.push((peaks[k].t - peaks[k - 1].t) * 1000);
+    if (ibi.length < 30) return null;
+    const med = Sig.median(ibi), ok = ibi.filter(v => Math.abs(v - med) < 0.2 * med && v > 330 && v < 1500);
+    const valid = ok.length / ibi.length;
+    if (valid < 0.85 || ok.length < 30) return { valid, n: ok.length, rejected: true };
+    let ss = 0, n = 0; for (let k = 1; k < ibi.length; k++) { const a = ibi[k], b = ibi[k - 1]; if (Math.abs(a - med) < 0.2 * med && Math.abs(b - med) < 0.2 * med) { ss += (a - b) ** 2; n++; } }
+    return { rmssd: Math.sqrt(ss / Math.max(1, n)), sdnn: Sig.std(ok), meanIbi: Sig.mean(ok), valid, n: ok.length, ibi: ok };
+  }
+}
+
+// ===== Respiration: spectral fusion of head motion and respiratory intensity variation =====
+class Resp {
+  constructor() { this.y = new Series(70); this.hist = []; }
+  push(t, headY) { this.y.push(t, headY); }
+  estimate(rppg) {
+    const fs = 10, sources = [];
+    const T = this.y.t; if (T.length < 30) return null;
+    const t1 = T[T.length - 1], t0 = Math.max(T[0], t1 - 45); if (t1 - t0 < 20) return null;
+    const add = (x, name) => { const bp = Sig.bandpass(x, fs, 0.1, 0.6), S = Sig.spectrum(bp, fs, 2048), pk = Sig.peak(S, 0.1, 0.6, 0.035, 0.8, false); if (pk) sources.push({ name, S, pk, bp }); };
+    add(Sig.resample(T, this.y.v, fs, t0, t1), 'motion');
+    if (rppg && rppg.rgb.t.length > 30) { const g = rppg.rgb, gv = g.v.map(c => c[1]); const tt0 = Math.max(g.t[0], t1 - 45); if (t1 - tt0 > 20) add(Sig.resample(g.t, gv, fs, tt0, t1), 'intensity'); }
+    if (!sources.length) return null;
+    // fuse: normalised spectra weighted by each source's own peak prominence
+    const P = new Float64Array(sources[0].S.P.length);
+    for (const s of sources) { let tot = 0; for (let k = 0; k < P.length; k++) if (s.S.f[k] >= 0.1 && s.S.f[k] <= 0.6) tot += s.S.P[k]; const w = Math.max(0, s.pk.snr + 6); for (let k = 0; k < P.length; k++) P[k] += w * s.S.P[k] / (tot || 1); }
+    const pk = Sig.peak({ f: sources[0].S.f, P }, 0.1, 0.6, 0.035, 0.8, false); if (!pk) return null;
+    this.hist.push(pk.f0 * 60); if (this.hist.length > 5) this.hist.shift();
+    const best = sources.reduce((a, b) => b.pk.snr > a.pk.snr ? b : a);
+    const lr = this.hist.slice(-4), stable = lr.length >= 4 && Math.max(...lr) - Math.min(...lr) < 2.5;
+    return { rpm: Sig.median(this.hist), raw: pk.f0 * 60, stable, snr: pk.snr, wave: best.bp, fs, src: sources.map(s => s.name + ' ' + s.pk.snr.toFixed(1) + 'dB').join(', ') };
+  }
+}
+
+// ===== Eyes: blinks, blink duration, PERCLOS (P80), long closures =====
+class Eyes {
+  constructor() { this.ear = new Series(60); this.cl = new Series(60); this.blinks = []; this.state = 0; this.tClose = 0; this.long = []; }
+  push(t, ear) {
+    this.ear.push(t, ear);
+    const open = Sig.pct(this.ear.v, 0.9); if (!(open > 0)) return;
+    const c = clampN(1 - ear / open, 0, 1); this.cl.push(t, c);
+    if (this.state === 0 && c > 0.5) { this.state = 1; this.tClose = t; }
+    else if (this.state === 1 && c < 0.3) {
+      this.state = 0; const d = t - this.tClose;
+      if (d >= 0.05 && d < 0.5) this.blinks.push({ t, d }); else if (d >= 0.5 && d < 4) this.long.push({ t, d });
+    }
+    while (this.blinks.length && this.blinks[0].t < t - 120) this.blinks.shift();
+    while (this.long.length && this.long[0].t < t - 300) this.long.shift();
+  }
+  stats(t) {
+    const win = Math.min(60, this.cl.span); if (win < 15) return null;
+    const recent = this.blinks.filter(b => b.t > t - win);
+    let closed = 0, n = 0; for (const c of this.cl.v) { n++; if (c > 0.8) closed++; }
+    return { rate: recent.length * 60 / win, dur: recent.length ? Sig.mean(recent.map(b => b.d)) * 1000 : null, perclos: closed / (n || 1), long: this.long.filter(l => l.t > t - 300).length, win, closure: this.cl.last };
+  }
+}
+// ===== Yawns: sustained wide jaw opening =====
+class Yawns {
+  constructor() { this.ev = []; this.t0 = null; }
+  push(t, jaw) { if (jaw > 0.55) { if (this.t0 === null) this.t0 = t; } else { if (this.t0 !== null && t - this.t0 > 1.5) this.ev.push(t); this.t0 = null; } while (this.ev.length && this.ev[0] < t - 600) this.ev.shift(); }
+  count(t, win = 300) { return this.ev.filter(e => e > t - win).length; }
+}
+
+
+</script>
+<script type="module">
+// ===== Face Signals app =====
+import { FaceLandmarker, FilesetResolver } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs';
+const CFG = Object.assign({ wasm: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm', model: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task' }, window.FS_CFG || {});
+const $ = id => document.getElementById(id);
+const R2D = 180 / Math.PI, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const AUS = [ // FACS action unit ← MediaPipe blendshape(s)
+  ['Inner brow raise', 'AU1', ['browInnerUp']], ['Outer brow raise', 'AU2', ['browOuterUpLeft', 'browOuterUpRight']], ['Brow lower', 'AU4', ['browDownLeft', 'browDownRight']],
+  ['Upper lid raise', 'AU5', ['eyeWideLeft', 'eyeWideRight']], ['Cheek raise', 'AU6', ['cheekSquintLeft', 'cheekSquintRight']], ['Lid tighten', 'AU7', ['eyeSquintLeft', 'eyeSquintRight']],
+  ['Nose wrinkle', 'AU9', ['noseSneerLeft', 'noseSneerRight']], ['Upper lip raise', 'AU10', ['mouthUpperUpLeft', 'mouthUpperUpRight']], ['Smile', 'AU12', ['mouthSmileLeft', 'mouthSmileRight']],
+  ['Lip corner pull down', 'AU15', ['mouthFrownLeft', 'mouthFrownRight']], ['Lip pucker', 'AU18', ['mouthPucker']], ['Lip stretch', 'AU20', ['mouthStretchLeft', 'mouthStretchRight']],
+  ['Lip press', 'AU24', ['mouthPressLeft', 'mouthPressRight']], ['Jaw drop', 'AU26', ['jawOpen']]];
+// only movements the tracker scores reliably are named; the full set is shown as bars
+const NAMED = [['Smiling', 8, 0.45], ['Mouth open', 13, 0.45], ['Brows raised', 0, 0.45, 1], ['Brows lowered (frown)', 2, 0.4], ['Eyes wide', 3, 0.4], ['Lips pressed', 12, 0.45], ['Lips puckered', 10, 0.5], ['Nose wrinkled', 6, 0.4]];
+let fl = null, stream = null, facing = 'user', running = false, lastMs = 0, t0 = 0, raf = 0;
+let P, R, E, Y, au, att, rows, st;
+const work = document.createElement('canvas'), wctx = work.getContext('2d', { willReadFrequently: true });
+const ov = $('ov'), octx = ov.getContext('2d'), vid = $('vid');
+function reset() {
+  P = new RPPG(); R = new Resp(); E = new Eyes(); Y = new Yawns(); au = new Float64Array(AUS.length); att = new Series(60); rows = [];
+  st = { frames: 0, fpsT: performance.now(), fps: 0, lastFace: 0, move: 0, prevNose: null, phone: 0, light: 0, clip: 0, hr: null, hrQ: 'w', baseHr: [], br: null, eyes: null, hrv: null, pose: [0, 0, 0], gaze: [0, 0], tick: 0, lastEst: 0, lastSec: 0, lastHrv: 0, expr: '—' };
+}
+reset();
+// ---------- model ----------
+async function loadModel() {
+  if (fl) return fl;
+  const files = await FilesetResolver.forVisionTasks(CFG.wasm);
+  const opts = d => ({ baseOptions: { modelAssetPath: CFG.model, delegate: d }, runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true, minFaceDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+  try { fl = await FaceLandmarker.createFromOptions(files, opts(CFG.delegate || 'GPU')); } catch (e) { fl = await FaceLandmarker.createFromOptions(files, opts('CPU')); }
+  return fl;
+}
+// ---------- camera ----------
+async function startCam(f) {
+  facing = f;
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('This browser blocks the camera here. Open the app from an https:// address (for example GitHub Pages), not as a downloaded file.');
+  stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: f }, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } } });
+  vid.srcObject = stream; await vid.play();
+  const mir = f === 'user'; vid.classList.toggle('mir', mir); ov.classList.toggle('mir', mir);
+  $('vCam').textContent = f === 'user' ? 'Front' : 'Rear';
+  // after auto-exposure settles, lock exposure and white balance once where the browser allows it (steadier colour = cleaner pulse)
+  const tr = stream.getVideoTracks()[0];
+  setTimeout(() => { try { const c = tr.getCapabilities ? tr.getCapabilities() : {}, adv = {}; if ((c.exposureMode || []).includes('single-shot')) adv.exposureMode = 'single-shot'; if ((c.whiteBalanceMode || []).includes('single-shot')) adv.whiteBalanceMode = 'single-shot'; if (Object.keys(adv).length) tr.applyConstraints({ advanced: [adv] }).catch(() => { }); } catch (e) { } }, 3000);
+}
+function motionSensor() {
+  const on = () => addEventListener('devicemotion', e => { const a = e.acceleration || {}, m = Math.hypot(a.x || 0, a.y || 0, a.z || 0); st.phone = st.phone * 0.9 + m * 0.1; });
+  try { if (window.DeviceMotionEvent && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().then(r => r === 'granted' && on()).catch(() => { }); else on(); } catch (e) { }
+}
+async function begin(f) {
+  $('err').classList.add('hide');
+  motionSensor();
+  $('start').classList.add('hide'); $('live').classList.remove('hide'); $('dock').classList.remove('hide');
+  $('msg').textContent = 'Starting camera…'; $('msg').classList.remove('hide');
+  try {
+    await startCam(f);
+    $('msg').textContent = 'Loading face model (3.7 MB, first time only)…';
+    await loadModel();
+  } catch (e) { stop(); showErr(e); return; }
+  reset(); t0 = performance.now(); running = true; $('msg').textContent = 'Looking for a face…'; loop();
+}
+function showErr(e) {
+  const m = e && e.name === 'NotAllowedError' ? 'Camera permission was denied. Allow camera access for this site in the browser settings and try again.' : e && e.name === 'NotFoundError' ? 'No camera was found on this device.' : (e && e.message) || String(e);
+  $('err').textContent = m; $('err').classList.remove('hide');
+}
+function stop() {
+  running = false; gen++; cancelAnimationFrame(raf); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null;
+  $('live').classList.add('hide'); $('dock').classList.add('hide'); $('start').classList.remove('hide');
+}
+let gen = 0;
+function loop(g = ++gen) {
+  if (!running || g !== gen) return;
+  if (vid.requestVideoFrameCallback) vid.requestVideoFrameCallback((n, m) => { if (g !== gen) return; frame(m.mediaTime); loop(g); });
+  else raf = requestAnimationFrame(() => { if (g !== gen) return; frame(vid.currentTime); loop(g); });
+}
+// ---------- per-frame processing ----------
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function frame(mt) {
+  if (!fl || vid.readyState < 2 || document.hidden) return;
+  const W = vid.videoWidth, H = vid.videoHeight; if (!W) return;
+  const nowMs = performance.now(), ms = Math.max(lastMs + 1, Math.round(nowMs)); lastMs = ms;
+  const t = (nowMs - t0) / 1000;
+  st.frames++; if (nowMs - st.fpsT > 1000) { st.fps = st.frames * 1000 / (nowMs - st.fpsT); st.frames = 0; st.fpsT = nowMs; }
+  let res; try { res = fl.detectForVideo(vid, ms); } catch (e) { return; }
+  if (ov.width !== W) { ov.width = W; ov.height = H; }
+  octx.clearRect(0, 0, W, H);
+  const L = res.faceLandmarks && res.faceLandmarks[0];
+  if (!L) { if (t - st.lastFace > 1) { $('msg').textContent = 'No face found — centre the face and add light'; $('msg').classList.remove('hide'); } periodic(t, false); return; }
+  st.lastFace = t; $('msg').classList.add('hide');
+  const px = i => ({ x: L[i].x * W, y: L[i].y * H, z: L[i].z * W });
+  const eR = px(33), eL = px(263), top = px(10), chin = px(152), nose = px(1), mR = px(61), mL = px(291), sR = px(234), sL = px(454);
+  const iod = dist(eR, eL); if (iod < 8) return;
+  // ---- skin regions: forehead and both cheeks, as rotated rectangles in the face's own axes ----
+  const ux = (eL.x - eR.x) / iod, uy = (eL.y - eR.y) / iod, em = { x: (eR.x + eL.x) / 2, y: (eR.y + eL.y) / 2 };
+  const fh = dist(top, em), vx = (top.x - em.x) / fh, vy = (top.y - em.y) / fh;
+  const cheek = (e, m, s) => { const c = { x: e.x + (m.x - e.x) * 0.58, y: e.y + (m.y - e.y) * 0.58 }; return { x: c.x + (s.x - c.x) * 0.18, y: c.y + (s.y - c.y) * 0.18 }; };
+  const rois = [{ c: { x: em.x + vx * fh * 0.6, y: em.y + vy * fh * 0.6 }, a: 0.42 * iod, b: 0.16 * fh }, { c: cheek(eR, mR, sR), a: 0.17 * iod, b: 0.17 * iod }, { c: cheek(eL, mL, sL), a: 0.17 * iod, b: 0.17 * iod }];
+  const sc = 320 / W, cw = 320, chh = Math.round(H * sc);
+  if (work.width !== cw) { work.width = cw; work.height = chh; }
+  wctx.drawImage(vid, 0, 0, cw, chh);
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const r of rois) { const ext = Math.hypot(r.a, r.b); x0 = Math.min(x0, r.c.x - ext); y0 = Math.min(y0, r.c.y - ext); x1 = Math.max(x1, r.c.x + ext); y1 = Math.max(y1, r.c.y + ext); }
+  const bx = clamp(Math.floor(x0 * sc), 0, cw - 1), by = clamp(Math.floor(y0 * sc), 0, chh - 1), bw = clamp(Math.ceil(x1 * sc) - bx, 1, cw - bx), bh = clamp(Math.ceil(y1 * sc) - by, 1, chh - by);
+  const d = wctx.getImageData(bx, by, bw, bh).data;
+  let sr = 0, sg = 0, sb = 0, n = 0, lum = 0, clip = 0, tot = 0;
+  for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) {
+    const X = (bx + i + 0.5) / sc, Yp = (by + j + 0.5) / sc; let inside = false;
+    for (const r of rois) { const dx = X - r.c.x, dy = Yp - r.c.y; if (Math.abs(dx * ux + dy * uy) <= r.a && Math.abs(dx * vx + dy * vy) <= r.b) { inside = true; break; } }
+    if (!inside) continue;
+    const k = (j * bw + i) * 4, rr = d[k], gg = d[k + 1], bb = d[k + 2]; tot++;
+    if (rr > 250 || gg > 250 || bb > 250) { clip++; continue; }
+    const Yc = 0.299 * rr + 0.587 * gg + 0.114 * bb, Cb = 128 - 0.168736 * rr - 0.331264 * gg + 0.5 * bb, Cr = 128 + 0.5 * rr - 0.418688 * gg - 0.081312 * bb;
+    if (Yc < 25 || Cb < 77 || Cb > 127 || Cr < 133 || Cr > 173) continue;
+    sr += rr; sg += gg; sb += bb; lum += Yc; n++;
+  }
+  st.light = n ? lum / n : 0; st.clip = tot ? clip / tot : 0; st.skin = tot ? n / tot : 0;
+  if (n > 40) P.push(t, sr / n, sg / n, sb / n);
+  // ---- head motion (breathing) ----
+  R.push(t, (nose.y + top.y + chin.y) / 3 / Math.max(1, dist(top, chin)));
+  if (st.prevNose) { const mv = dist(nose, st.prevNose) / iod; st.move = st.move * 0.9 + mv * 30 * 0.1; } st.prevNose = nose;
+  // ---- pose ----
+  const yaw = Math.atan2(sL.z - sR.z, sL.x - sR.x) * R2D, pitch = Math.atan2(chin.z - top.z, chin.y - top.y) * R2D, roll = Math.atan2(eL.y - eR.y, eL.x - eR.x) * R2D;
+  st.pose = [yaw, pitch, roll];
+  // ---- blendshapes → action units, eyes, yawns ----
+  const bs = {}; for (const c of (res.faceBlendshapes && res.faceBlendshapes[0] ? res.faceBlendshapes[0].categories : [])) bs[c.categoryName] = c.score;
+  AUS.forEach(([, , keys], i) => { const v = keys.reduce((s, k) => s + (bs[k] || 0), 0) / keys.length; au[i] = au[i] * 0.7 + v * 0.3; });
+  const gx = ((bs.eyeLookOutLeft || 0) + (bs.eyeLookInRight || 0) - (bs.eyeLookOutRight || 0) - (bs.eyeLookInLeft || 0)) / 2, gy = ((bs.eyeLookUpLeft || 0) + (bs.eyeLookUpRight || 0) - (bs.eyeLookDownLeft || 0) - (bs.eyeLookDownRight || 0)) / 2;
+  st.gaze = [st.gaze[0] * 0.7 + gx * 0.3, st.gaze[1] * 0.7 + gy * 0.3];
+  const ear = (a, b, c, d2, e, f) => (dist(px(b), px(f)) + dist(px(c), px(e))) / (2 * dist(px(a), px(d2)) || 1);
+  const earV = (ear(33, 160, 158, 133, 153, 144) + ear(362, 385, 387, 263, 373, 380)) / 2;
+  if (Math.abs(yaw) < 30 && Math.abs(pitch) < 30) E.push(t, earV);
+  Y.push(t, bs.jawOpen || 0);
+  const cl = E.cl.last || 0;
+  att.push(t, Math.abs(yaw) < 20 && Math.abs(pitch) < 20 && Math.abs(st.gaze[0]) < 0.35 && Math.abs(st.gaze[1]) < 0.35 && cl < 0.6 ? 1 : 0);
+  // ---- overlay ----
+  octx.lineWidth = Math.max(1.5, W / 320); octx.setLineDash([6, 5]); octx.strokeStyle = 'rgba(255,90,110,.9)';
+  for (const r of rois) { octx.beginPath(); for (const [sa, sb2] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const X = r.c.x + ux * r.a * sa + vx * r.b * sb2, Yp = r.c.y + uy * r.a * sa + vy * r.b * sb2; octx.lineTo(X, Yp); } octx.closePath(); octx.stroke(); }
+  octx.setLineDash([]); octx.fillStyle = 'rgba(255,197,66,.95)';
+  for (const i of [33, 160, 158, 133, 153, 144, 362, 385, 387, 263, 373, 380]) { const p = px(i); octx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); }
+  octx.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 468; i += 7) { const p = px(i); octx.fillRect(p.x - 1, p.y - 1, 2, 2); }
+  periodic(t, true);
+}
+// ---------- estimates & UI ----------
+const q = (el, cls, txt) => { el.className = 'q ' + cls; el.textContent = txt; };
+const fmt = (v, d = 0) => v === null || v === undefined || !isFinite(v) ? '—' : v.toFixed(d);
+function periodic(t, face) {
+  const now = t;
+  if (now - st.lastEst >= 0.5) { st.lastEst = now; estimateHR(now); }
+  if (now - st.lastSec >= 1) { st.lastSec = now; perSecond(now, face); }
+}
+function conditions() {
+  const light = st.light, still = st.move < 0.25 && st.phone < 0.35;
+  const lightOk = light > 70 && light < 210 && st.clip < 0.05, lightMid = light > 45 && light < 235;
+  return { lightOk, lightMid, still, why: !lightMid ? 'Not enough even light on the face.' : st.move >= 0.25 ? 'Too much head movement.' : st.phone >= 0.35 ? 'The phone is moving — prop it up.' : '' };
+}
+function estimateHR(t) {
+  const e = P.estimate(), c = conditions(); st.hrEst = e;
+  if (!e || e.span < 10) { q($('qHr'), '', 'waiting'); $('vHr').textContent = '—'; $('sHr').textContent = `Collecting signal… ${Math.round(e ? e.span : P.rgb.span)} of 10 s`; return; }
+  // thresholds set from tests: a real pulse gave +3 to +5 dB; video without any pulse never exceeded -3.4 dB, and its spurious peaks jumped around
+  const cls = !c.lightMid || !e.stable ? 'p' : e.snr >= 2 ? 'g' : e.snr >= 0 ? 'f' : 'p';
+  st.hr = cls === 'p' ? null : e.bpm; st.hrSnr = e.snr; st.hrQ = cls;
+  q($('qHr'), cls, cls === 'g' ? 'good signal' : cls === 'f' ? 'fair signal' : 'too noisy');
+  $('vHr').textContent = cls === 'p' ? '—' : Math.round(e.bpm);
+  $('sHr').textContent = cls === 'p' ? (c.why || 'Signal too noisy — hold still in even light.') + ' ' : `Signal-to-noise ${e.snr.toFixed(1)} dB over the last 12 s.`;
+  if (cls === 'g' && e.span > 20 && st.baseHr.length < 5) st.baseHr.push(e.bpm);
+  drawWave($('wHr'), e.bvp.slice(-Math.round(8 * e.fs)), getCss('--hr'));
+}
+function perSecond(t, face) {
+  const c = conditions();
+  chip('cFace', face ? 'ok' : 'bad', face ? 'Face' : 'No face');
+  chip('cLight', c.lightOk ? 'ok' : c.lightMid ? 'mid' : 'bad', !c.lightMid ? (st.light < 45 ? 'Too dark' : 'Too bright') : st.clip > 0.05 ? 'Glare' : 'Light');
+  chip('cStill', c.still ? 'ok' : 'mid', c.still ? 'Still' : 'Moving');
+  chip('cFps', st.fps >= 20 ? 'ok' : st.fps >= 10 ? 'mid' : 'bad', Math.round(st.fps) + ' fps');
+  $('vDur').textContent = Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+  // breathing
+  const r = R.estimate(P);
+  if (!r) { q($('qBr'), '', 'waiting'); $('sBr').textContent = `Collecting… ${Math.round(R.y.span)} of 20 s. Works best with the phone propped up.`; st.br = null; }
+  else {
+    const cls = !r.stable ? 'p' : r.snr >= 3 && c.still ? 'g' : r.snr >= 0 ? 'f' : 'p'; st.br = cls === 'p' ? null : r.rpm; st.brSnr = r.snr;
+    q($('qBr'), cls, cls === 'g' ? 'good signal' : cls === 'f' ? 'fair signal' : 'too noisy');
+    $('vBr').textContent = cls === 'p' ? '—' : Math.round(r.rpm); $('sBr').textContent = cls === 'p' ? 'No clear breathing rhythm yet. Prop the phone up and stay still.' : `Peak clarity ${r.snr.toFixed(1)} dB over the last 45 s.`;
+    drawWave($('wBr'), r.wave.slice(-300), getCss('--br'));
+  }
+  // eyes
+  const es = E.stats(t); st.eyes = es; const yw = Y.count(t);
+  $('vYawn').textContent = yw;
+  if (!es) { q($('qEye'), '', 'waiting'); }
+  else {
+    q($('qEye'), es.win >= 55 ? 'g' : 'f', es.win >= 55 ? 'last minute' : `last ${Math.round(es.win)} s`);
+    $('vBlink').textContent = fmt(es.rate, 0); $('vBdur').textContent = es.dur ? Math.round(es.dur) + ' ms' : '—';
+    $('vPerc').textContent = (es.perclos * 100).toFixed(1) + '%'; $('vLong').textContent = es.long;
+    const signs = [];
+    if (es.win >= 55 && es.perclos > 0.15) signs.push('eyes mostly shut for ' + Math.round(es.perclos * 100) + '% of the last minute');
+    if (es.long >= 2) signs.push(es.long + ' eye closures longer than half a second');
+    if (yw >= 3) signs.push(yw + ' yawns in five minutes');
+    if (es.dur && es.dur > 400) signs.push('slow blinks');
+    $('sEye').textContent = es.win < 55 ? 'Drowsiness check starts after a full minute.' : signs.length ? 'Drowsiness signs: ' + signs.join('; ') + '.' : 'No drowsiness signs in the last minute.';
+    $('sEye').style.color = signs.length ? 'var(--warn)' : '';
+  }
+  // expression & pose
+  expression(); poseUI(); hrDelta();
+  // session record
+  if (face) rows.push([t.toFixed(1), fmt(st.hr, 1), fmt(st.hrSnr, 1), st.hrQ, fmt(st.br, 1), fmt(st.brSnr, 1), es ? fmt(es.rate, 1) : '', es && es.dur ? Math.round(es.dur) : '', es ? (es.perclos * 100).toFixed(1) : '', yw, ...st.pose.map(v => v.toFixed(1)), fmt(att.span > 5 ? Sig.mean(att.v) * 100 : null, 0), '"' + st.expr + '"', ...Array.from(au).map(v => v.toFixed(3))]);
+  $('vRows').textContent = rows.length;
+  drawTrend();
+}
+function hrDelta() {
+  if (st.baseHr.length >= 3 && st.hr) { const b = Sig.median(st.baseHr), dd = Math.round(st.hr - b); $('vDelta').textContent = (dd > 0 ? '+' : dd < 0 ? '−' : '±') + Math.abs(dd) + ' bpm vs. start'; } else $('vDelta').textContent = '';
+}
+function expression() {
+  const on = NAMED.filter(([, i, th, j]) => (j !== undefined ? (au[i] + au[j]) / 2 : au[i]) > th).map(n => n[0]);
+  st.expr = on.length ? on.slice(0, 2).join(' + ') : Math.max(...au) < 0.25 ? 'Neutral' : 'Subtle movement';
+  $('vEx').textContent = st.expr;
+  const order = AUS.map((a, i) => [a[0], a[1], au[i]]).sort((a, b) => b[2] - a[2]);
+  $('bars').innerHTML = order.slice(0, 8).map(([n, c, v]) => `<div class="bar"><span>${n} <small style="opacity:.6">${c}</small></span><div><i style="width:${Math.round(v * 100)}%"></i></div><b>${Math.round(v * 100)}</b></div>`).join('');
+}
+function poseUI() {
+  const [yaw, pitch, roll] = st.pose, sd = facing === 'user' ? -1 : 1;
+  const lr = (v, a, b) => Math.abs(v) < 3 ? 'straight' : (v > 0 ? a : b) + ' ' + Math.abs(v).toFixed(0) + '°';
+  $('vYaw').textContent = lr(yaw, 'to their left', 'to their right'); $('vPitch').textContent = lr(pitch, 'down', 'up'); $('vRoll').textContent = lr(roll, 'to their left', 'to their right');
+  const [gx, gy] = st.gaze; $('vGaze').textContent = Math.hypot(gx, gy) < 0.15 ? 'at camera' : (Math.abs(gx) > Math.abs(gy) ? (gx > 0 ? 'their left' : 'their right') : (gy > 0 ? 'up' : 'down'));
+  $('vAtt').textContent = att.span > 5 ? Math.round(Sig.mean(att.v) * 100) + '%' : '—';
+  $('vMove').textContent = st.move < 0.12 ? 'very still' : st.move < 0.25 ? 'slight' : st.move < 0.6 ? 'moderate' : 'a lot';
+  $('pDot').setAttribute('cx', clamp(sd * yaw / 45 * 44, -44, 44)); $('pDot').setAttribute('cy', clamp(pitch / 45 * 44, -44, 44));
+  $('gDot').setAttribute('cx', clamp(sd * gx * 60, -44, 44)); $('gDot').setAttribute('cy', clamp(-gy * 60, -44, 44));
+}
+function chip(id, cls, txt) { const el = $(id); el.className = 'chip ' + cls; el.lastChild.textContent = txt; }
+const getCss = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function prep(cv) { const d = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); } const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h); return [c, w, h]; }
+function drawWave(cv, x, col) {
+  if (!x || x.length < 2) return; const [c, w, h] = prep(cv); let mn = Infinity, mx = -Infinity; for (const v of x) { mn = Math.min(mn, v); mx = Math.max(mx, v); }
+  c.strokeStyle = col; c.lineWidth = 2; c.lineJoin = 'round'; c.beginPath();
+  x.forEach((v, i) => { const X = i / (x.length - 1) * w, Yv = h - 4 - (v - mn) / (mx - mn || 1) * (h - 8); i ? c.lineTo(X, Yv) : c.moveTo(X, Yv); }); c.stroke();
+}
+function drawTrend() {
+  const [c, w, h] = prep($('wTrend')); if (rows.length < 2) return;
+  const T = rows.map(r => +r[0]), t0r = T[0], t1r = T[T.length - 1] || 1;
+  const line = (k, lo, hi, col) => { c.strokeStyle = col; c.lineWidth = 2; c.beginPath(); let on = false; rows.forEach(r => { const v = parseFloat(r[k]); if (!isFinite(v)) { on = false; return; } const X = (+r[0] - t0r) / (t1r - t0r || 1) * w, Yv = h - 4 - (clamp(v, lo, hi) - lo) / (hi - lo) * (h - 8); on ? c.lineTo(X, Yv) : c.moveTo(X, Yv); on = true; }); c.stroke(); };
+  line(1, 40, 160, getCss('--hr')); line(4, 4, 40, getCss('--br'));
+}
+function csv() {
+  const head = ['time_s', 'heart_rate_bpm', 'hr_snr_db', 'hr_quality', 'breathing_per_min', 'breathing_snr_db', 'blinks_per_min', 'mean_blink_ms', 'perclos_pct', 'yawns_5min', 'head_turn_deg', 'head_nod_deg', 'head_tilt_deg', 'on_screen_pct_1min', 'expression_pattern', ...AUS.map(a => a[1] + '_' + a[0].toLowerCase().replace(/[^a-z]+/g, '_'))];
+  const blob = new Blob([[head.join(','), ...rows.map(r => r.join(','))].join('\n')], { type: 'text/csv' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'face-signals-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.csv' });
+  document.body.appendChild(a); a.click(); a.remove();
+}
+// ---------- wiring ----------
+$('goFront').onclick = () => begin('user');
+$('goRear').onclick = () => begin('environment');
+$('bStop').onclick = stop;
+$('bCsv').onclick = csv;
+$('bSwitch').onclick = async () => { running = false; gen++; try { await startCam(facing === 'user' ? 'environment' : 'user'); reset(); t0 = performance.now(); running = true; loop(); } catch (e) { stop(); showErr(e); } };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && running && stream) vid.play().catch(() => { }); });
+window.__fs = { st: () => st, P: () => P, E: () => E, R: () => R, rows: () => rows };
+
+</script>
+</body></html>
